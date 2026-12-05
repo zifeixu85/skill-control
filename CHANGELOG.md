@@ -7,6 +7,26 @@
 All notable changes to Skill Control are documented here. The format is based
 on Keep a Changelog and the project follows Semantic Versioning.
 
+## [Unreleased]
+
+### Added
+
+- WorkBuddy plugin skills: the skills that enabled WorkBuddy plugins ship (built-in plugins
+  such as `workbuddy-pptx`, market plugins and experts) are listed as read-only copies from
+  `~/.workbuddy/plugins/cache`, labeled with their plugin (WorkBuddy 内置插件 / WorkBuddy 插件 /
+  专家 X 自带). Disabled plugins are left out; they update with the plugin.
+- Expert details show 用到的技能: skills the expert's prompt names on purpose (next to
+  "skill" / "技能", listed with one, or in a table headed Skill / 技能) but does not ship,
+  and where WorkBuddy has each one: a plugin, its own skills folder, a connector that is not
+  enabled (未启用), or nowhere (缺失). Connector skills are read by folder name only.
+
+### Fixed
+
+- Syncing a skill into WorkBuddy no longer fails when a plugin ships a skill with the same
+  name: the copy goes into WorkBuddy's own skills folder beside it, as with Codex `.system`.
+- Uninstalling a skill from an agent picks the agent's own writable copy, not a read-only
+  copy managed by the agent or a plugin.
+
 ## [0.3.1] - 2026-11-26
 
 ### Added

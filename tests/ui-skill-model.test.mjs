@@ -199,3 +199,33 @@ test("install source prefers the newest copy, then writable primary copies", () 
   assert.equal(model.pickSourceInstance(model.buildSkillView(withNewest, ctx), "claude", ctx.primary).id, "cursor");
   assert.equal(model.pickSourceInstance(model.buildSkillView(skill({ instances: [] }), ctx), "claude", ctx.primary), null);
 });
+
+test("WorkBuddy plugin copies are read-only and say which plugin or expert ships them", () => {
+  const plugin = (facts) => ({ name: "p", displayName: "p", marketplace: "m", builtin: false, expert: false, version: null, ...facts });
+  const builtin = instance({
+    id: "w1",
+    agentId: "workbuddy",
+    name: "workbuddy-pptx",
+    source: "workbuddy-plugin",
+    sourceLabel: "WorkBuddy 内置插件 workbuddy-pptx",
+    readOnly: true,
+    managed: true,
+    plugin: plugin({ name: "workbuddy-pptx", displayName: "workbuddy-pptx", marketplace: "workbuddy-builtin", builtin: true }),
+  });
+  assert.equal(model.isReadOnlyInstance(builtin), true);
+  assert.equal(model.readOnlyReason(builtin), "WorkBuddy 内置插件 workbuddy-pptx 自带，随 WorkBuddy 更新");
+  assert.equal(
+    model.readOnlyReason({ ...builtin, plugin: plugin({ displayName: "幻灯灯", expert: true }) }),
+    "专家 幻灯灯 自带，随专家一起更新",
+  );
+  assert.equal(model.readOnlyReason({ ...builtin, plugin: plugin({ displayName: "工具包" }) }), "WorkBuddy 插件 工具包 自带，随插件一起更新");
+  assert.equal(model.readOnlyReason({ ...builtin, plugin: null }), "WorkBuddy 插件自带，随插件一起更新");
+
+  // Only WorkBuddy has it: no common Agent slot is filled, and the copy lists as read-only.
+  const view = model.buildSkillView(skill({ name: "workbuddy-pptx", instances: [builtin] }), context({ agents: [{ id: "codex", name: "Codex" }, { id: "claude", name: "Claude Code" }, { id: "workbuddy", name: "WorkBuddy" }] }));
+  assert.equal(view.slots.codex.kind, "missing");
+  assert.deepEqual(view.otherAgents, ["workbuddy"]);
+  const [group] = model.groupCopies(view, view.otherAgents);
+  assert.equal(group.readOnly, true);
+  assert.equal(group.label, "WorkBuddy 内置插件 workbuddy-pptx");
+});

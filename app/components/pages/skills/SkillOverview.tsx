@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useNow } from "../../../hooks/useNow";
 import { useRevealLabel } from "../../../hooks/usePlatform";
 import { formatMonthDay, joinNames } from "../../../lib/format";
-import { groupCopies, type SkillView, type SlotState } from "../../../lib/skill-model";
+import { groupCopies, readOnlyReason, type CopyGroup, type SkillView, type SlotState } from "../../../lib/skill-model";
 import { FinderIcon, LockIcon } from "../../icons";
 import { useData } from "../../providers/DataProvider";
 import { useNav } from "../../providers/NavProvider";
@@ -25,6 +25,19 @@ function whereText(view: SkillView, slot: SlotState, now: number): string {
   if (!instance) return "已安装";
   const date = formatMonthDay(instance.modifiedAt, now || undefined);
   return `${instance.root}${date ? ` · ${date}更新` : ""}`;
+}
+
+/** Who holds a copy: the Agents, and its source label unless that already names the Agent. */
+function copyOwner(group: CopyGroup, agentName: (id: string) => string): string {
+  const names = group.agentIds.map(agentName);
+  if (group.label && names.length === 1 && group.label.startsWith(names[0])) return group.label;
+  return `${joinNames(names)}${names.length > 1 ? " 共用" : ""}${group.label ? ` · ${group.label}` : ""}`;
+}
+
+/** Why every copy listed is read-only, once: the product or plugin updates it. */
+function lockedCopiesNote(copies: CopyGroup[]): string {
+  const reasons = [...new Set(copies.map((group) => readOnlyReason(group.instances[0])))];
+  return `${reasons.join("；")}。这里只读，不能改也不能删。`;
 }
 
 function WhereRow({
@@ -88,7 +101,12 @@ export function SkillOverview({
   const [removing, setRemoving] = useState<string | null>(null);
   // 安装到… without a specific Agent: the dialog starts at 所有常用 Agent（推荐）.
   const [scopeOpen, setScopeOpen] = useState(false);
-  const copies = groupCopies(view, primary);
+  // Copies in the common Agents; a skill only another Agent has (such as one a WorkBuddy
+  // plugin ships) shows where that copy is instead.
+  const primaryCopies = groupCopies(view, primary);
+  const copies = primaryCopies.length ? primaryCopies : groupCopies(view, view.otherAgents);
+  // The 装在哪里 rows already say why a common Agent's copy is read-only.
+  const lockedNote = !primaryCopies.length && copies.length && copies.every((group) => group.readOnly) ? lockedCopiesNote(copies) : null;
   const missing = primary.some((agentId) => view.slots[agentId]?.kind === "missing");
 
   return (
@@ -123,9 +141,8 @@ export function SkillOverview({
               <div key={group.key}>
                 <code title={group.path}>{group.path}</code>
                 <em>
-                  {joinNames(group.agentIds.map(agentName))}
-                  {group.agentIds.length > 1 ? " 共用" : ""}
-                  {group.readOnly ? " · 只读" : group.label ? ` · ${group.label}` : ""}
+                  {copyOwner(group, agentName)}
+                  {group.readOnly ? " · 只读" : ""}
                 </em>
                 <em>{formatMonthDay(group.modifiedAt, now || undefined)}</em>
                 <button
@@ -140,6 +157,7 @@ export function SkillOverview({
               </div>
             ))}
           </div>
+          {lockedNote ? <p className="footnote">{lockedNote}</p> : null}
           {view.multi ? <p className="footnote">同一个 Agent 里有多份时，建议保留最新的一份，其余移到备份。</p> : null}
           {view.differs && view.skill.newest ? (
             <p className="footnote">

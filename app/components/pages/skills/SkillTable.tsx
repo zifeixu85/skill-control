@@ -3,7 +3,7 @@
 import type { CSSProperties, KeyboardEvent } from "react";
 import type { ChipSpec } from "../../../lib/chips";
 import type { PausedInfo } from "../../../lib/library";
-import type { SkillView } from "../../../lib/skill-model";
+import { readOnlyReason, type SkillView } from "../../../lib/skill-model";
 import { useData } from "../../providers/DataProvider";
 import { AgentAvatar } from "../../ui/Avatar";
 import { ItemText, TagStack } from "../../ui/Item";
@@ -16,7 +16,11 @@ function skillChips(view: SkillView, primary: string[], paused: PausedInfo | nul
   if (view.multi) chips.push({ id: "multi", kind: "status", tone: "warn", text: "多份" });
   if (view.differs && !view.multi) chips.push({ id: "differs", kind: "status", tone: "warn", text: "版本不同" });
   const via = primary.map((agentId) => view.slots[agentId]).find((slot) => slot && (slot.kind === "plugin" || slot.kind === "readonly"));
-  if (via) chips.push({ id: "via", kind: "kind", tone: "info", text: via.kind === "plugin" ? "插件自带" : "只读", title: via.label });
+  const fromPlugin = via && (via.kind === "plugin" || Boolean(view.readonly[via.agentId]?.[0]?.plugin));
+  if (via) chips.push({ id: "via", kind: "kind", tone: "info", text: fromPlugin ? "插件自带" : "只读", title: via.label });
+  // Only read-only copies anywhere (e.g. a skill a WorkBuddy plugin ships): say whose it is.
+  const locked = via || Object.keys(view.writable).length ? null : Object.values(view.readonly).flat()[0];
+  if (locked) chips.push({ id: "via", kind: "kind", tone: "info", text: locked.plugin ? "插件自带" : "只读", title: readOnlyReason(locked) });
   return chips;
 }
 

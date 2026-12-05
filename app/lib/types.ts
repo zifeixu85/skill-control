@@ -12,6 +12,9 @@ export interface AgentRoot {
   realPath?: string;
   available: boolean;
   skillCount: number;
+  /** A product-managed root Skill Control only reads (e.g. WorkBuddy's plugin cache). */
+  readOnly?: boolean;
+  sourceLabel?: string;
 }
 
 export interface ScanAgent {
@@ -83,6 +86,17 @@ export interface SkillInstance {
   hiddenByProduct?: string | null;
   usage?: InstanceUsage | null;
   profile?: string | null;
+  /** The plugin a product-managed copy came with (WorkBuddy plugin and expert skills). */
+  plugin?: InstancePlugin | null;
+}
+
+export interface InstancePlugin {
+  name: string;
+  displayName: string;
+  marketplace: string;
+  builtin: boolean;
+  expert: boolean;
+  version: string | null;
 }
 
 export interface SkillNewest {
@@ -399,6 +413,10 @@ export interface Capability {
   defaultPrompt?: string;
   quickPrompts?: string[];
   skills?: string[];
+  /** Skills the expert's prompt names but does not ship (e.g. a built-in plugin's). */
+  mentionedSkills?: string[];
+  /** For named skills a WorkBuddy connector ships: skill name → connector id. */
+  mentionedSkillConnectors?: Record<string, string>;
   avatar?: string | null;
   packaged?: boolean;
   installed?: boolean;

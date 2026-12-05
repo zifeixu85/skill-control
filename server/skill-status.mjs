@@ -41,14 +41,17 @@ export function compareVersions(left, right) {
 
 /**
  * Labels instances that a client or sync tool manages. Managed copies are excluded from
- * `differs` and `duplicates`. Codex bundled system skills and plugin caches are also
- * read-only because Codex rewrites them on update.
+ * `differs` and `duplicates`. Codex bundled system skills and plugin caches (Codex's and
+ * WorkBuddy's) are also read-only because the client rewrites them on update.
  */
 export function classifyInstanceSource(skillPaths, homeDirectories) {
   const within = (root) => skillPaths.some((candidate) => isWithin(root, candidate));
   for (const home of homeDirectories) {
     if (within(path.join(home, ".codex", "plugins", "cache"))) {
       return { source: "codex-plugin-cache", managed: true, readOnly: true };
+    }
+    if (within(path.join(home, ".workbuddy", "plugins", "cache"))) {
+      return { source: "workbuddy-plugin", managed: true, readOnly: true };
     }
     // Codex installs bundled skills here and marks the folder with .codex-system-skills.marker.
     if (within(path.join(home, ".codex", "skills", ".system"))) {

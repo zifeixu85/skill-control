@@ -168,7 +168,11 @@ export function SettingsPage() {
                               {root.path}
                               {root.realPath && root.realPath !== root.path ? ` → ${root.realPath}` : ""}
                             </code>
-                            <em>{agent.name}</em>
+                            <em>
+                              {agent.name}
+                              {root.sourceLabel ? ` · ${root.sourceLabel}` : ""}
+                              {root.readOnly ? " · 只读" : ""}
+                            </em>
                             <em>{root.available ? `${root.skillCount} 个` : "不存在"}</em>
                           </div>
                         )),

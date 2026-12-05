@@ -262,6 +262,39 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* Skills an expert's prompt names: name, where the product has it, and a 缺失 tag. */
+.skill-refs {
+  display: grid;
+  gap: 4px;
+  font-size: 12.5px;
+}
+.skill-refs > div {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 10px;
+  background: var(--panel);
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--line-2);
+}
+.skill-refs .ref-name {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.skill-refs em {
+  font-style: normal;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.skill-refs > div.missing em {
+  color: var(--warn);
+}
 .list-names {
   display: flex;
   flex-wrap: wrap;

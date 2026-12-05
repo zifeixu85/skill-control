@@ -40,6 +40,71 @@ function SkillLinks({ names }: { names: string[] }) {
   );
 }
 
+interface SkillRef {
+  name: string;
+  viewId: string | null;
+  note: string;
+  /** found: the product has it; off: a connector that is not on ships it. */
+  state: "found" | "off" | "missing" | "unread";
+}
+
+/**
+ * Skills the expert's prompt names but does not ship (e.g. workbuddy-pptx, a built-in
+ * plugin's): where the product has each one, or that it has none.
+ */
+function MentionedSkills({ capability }: { capability: Capability }) {
+  const { views, agents, primary } = useData();
+  const { go } = useNav();
+  const names = capability.mentionedSkills || [];
+  if (!names.length) return null;
+  const product = capability.productName;
+  const agent = agents.find((item) => item.id === capability.productId);
+  const read = Boolean(agent && (agent.visible || primary.includes(agent.id)));
+  const byName = new Map(views.map((view) => [view.techName.toLowerCase(), view]));
+  const refs: SkillRef[] = names.map((name) => {
+    const view = byName.get(name.toLowerCase()) || null;
+    const viewId = view?.id || null;
+    const own = view?.skill.instances.find((instance) => instance.agentId === capability.productId);
+    if (own) {
+      const note = own.source && own.source !== "local" && own.sourceLabel ? own.sourceLabel : `装在 ${own.root}`;
+      return { name, viewId, note, state: "found" };
+    }
+    if (!read) return { name, viewId, note: `还没读取 ${product} 的技能`, state: "unread" };
+    const connector = capability.mentionedSkillConnectors?.[name];
+    if (connector) return { name, viewId, note: `连接器 ${connector} 自带，启用后可用`, state: "off" };
+    return { name, viewId, note: `${product} 里没有这个技能${view ? "，别的 Agent 里有" : ""}`, state: "missing" };
+  });
+  return (
+    <section>
+      <h3>
+        用到的技能 <em className="count-inline">{refs.length}</em>
+      </h3>
+      <p className="muted small">提示词里点名要用、但不是它自带的</p>
+      <div className="skill-refs">
+        {refs.map((ref) => (
+          <div key={ref.name} className={ref.state === "missing" ? "missing" : undefined}>
+            {ref.viewId ? (
+              <button
+                type="button"
+                className="link-btn ref-name"
+                onClick={() => go("skills", { skillId: ref.viewId || undefined })}
+                title="在技能页查看"
+              >
+                {ref.name}
+              </button>
+            ) : (
+              <code className="ref-name">{ref.name}</code>
+            )}
+            <em title={ref.note}>{ref.note}</em>
+            {ref.state === "missing" ? <span className="tag warn">缺失</span> : null}
+            {ref.state === "off" ? <span className="tag mute">未启用</span> : null}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function Overview({ capability }: { capability: Capability }) {
   const now = useNow();
   const members = capability.members.length > 1 ? capability.members : [];
@@ -87,6 +152,7 @@ function Overview({ capability }: { capability: Capability }) {
           <SkillLinks names={capability.skills || []} />
         </section>
       ) : null}
+      <MentionedSkills capability={capability} />
       {capability.tags.length ? (
         <section>
           <h3>标签</h3>
@@ -105,7 +171,14 @@ function Overview({ capability }: { capability: Capability }) {
           rows={[
             { label: "模型", value: capability.model },
             { label: "最大轮次", value: capability.maxTurns ? String(capability.maxTurns) : "" },
-            { label: "技能数", value: capability.skillCount ? `${capability.skillCount} 个` : "" },
+            {
+              label: "技能数",
+              value: capability.skillCount
+                ? `${capability.skillCount} 个`
+                : capability.mentionedSkills?.length
+                  ? "自带 0 个"
+                  : "",
+            },
             { label: "定时任务", value: capability.cronJobs ? `${capability.cronJobs} 个` : "" },
             { label: "插件", value: joinNames(capability.plugins || []) },
             { label: "工作区", value: capability.workspacePath || "" },

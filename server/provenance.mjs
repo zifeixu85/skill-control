@@ -26,6 +26,7 @@ import {
 const HOST_SOURCES = {
   "codex-system": { label: "Codex 内置技能", owner: "host:codex" },
   "codex-plugin-cache": { label: "Codex 插件技能", owner: "host:codex" },
+  "workbuddy-plugin": { label: "WorkBuddy 插件技能", owner: "host:workbuddy", guide: "在 WorkBuddy 里更新插件或专家，它们自带的技能会一起更新。" },
   "mirasim-synced": { label: "Mirasim 同步技能", owner: "host:mirasim" },
   "hermes-bundled": { label: "Hermes 内置技能", owner: "host:hermes", guide: "在终端运行 hermes update 更新 Hermes 及其内置技能。" },
   "hermes-org": { label: "Hermes 组织同步技能", owner: "host:hermes" },

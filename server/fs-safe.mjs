@@ -339,20 +339,21 @@ export async function listDirectories(directoryPath, limit = 200) {
 /**
  * Finds directories that directly contain SKILL.md below `root`, bounded by depth,
  * result count and a visit budget. Each real directory is visited once, and symlinked
- * directories are followed only when they stay inside `boundary`.
+ * directories are followed only when they stay inside `boundary`. Returns the folder
+ * name and its path as reached from `root`, sorted by name.
  */
-export async function findSkillDirectoryNames(
+export async function findSkillDirectories(
   root,
   boundary,
   { maxDepth = 3, limit = 200, budget = 2_000 } = {},
 ) {
-  const names = [];
+  const found = [];
   const visited = new Set();
   let remaining = budget;
   const realBoundary = await realpathOrNull(boundary);
-  if (!realBoundary) return names;
+  if (!realBoundary) return found;
   async function visit(current, depth) {
-    if (names.length >= limit || depth > maxDepth || remaining <= 0) return;
+    if (found.length >= limit || depth > maxDepth || remaining <= 0) return;
     remaining -= 1;
     let entries;
     try {
@@ -364,11 +365,11 @@ export async function findSkillDirectoryNames(
       return;
     }
     if (entries.some((entry) => entry.name === "SKILL.md" && entry.isFile())) {
-      names.push(text(path.basename(current), 128));
+      found.push({ name: text(path.basename(current), 128), path: current });
       return;
     }
     for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
-      if (names.length >= limit || remaining <= 0) return;
+      if (found.length >= limit || remaining <= 0) return;
       if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
       if (entry.isDirectory() || entry.isSymbolicLink()) {
         await visit(path.join(current, entry.name), depth + 1);
@@ -376,7 +377,13 @@ export async function findSkillDirectoryNames(
     }
   }
   await visit(root, 0);
-  return [...new Set(names)].sort((left, right) => left.localeCompare(right));
+  return found.sort((left, right) => left.name.localeCompare(right.name));
+}
+
+/** Names of the folders findSkillDirectories() finds, deduplicated and sorted. */
+export async function findSkillDirectoryNames(root, boundary, options) {
+  const found = await findSkillDirectories(root, boundary, options);
+  return [...new Set(found.map((item) => item.name))].sort((left, right) => left.localeCompare(right));
 }
 
 /** Classifies an MCP server definition without exposing any value. */

@@ -147,9 +147,12 @@ const PRODUCT_MANAGED_SOURCES = new Map([
 
 /**
  * Prefers a writable, non-managed copy. When the only copies are Codex's bundled
- * `.system` skills, a new user copy is created beside them (Codex rewrites `.system`
- * on update); any other Agent with only read-only copies is refused.
+ * `.system` skills or skills a WorkBuddy plugin ships, a new user copy is created beside
+ * them (the client rewrites those on update); any other Agent with only read-only copies
+ * is refused.
  */
+const USER_COPY_BESIDE = new Set(["codex-system", "workbuddy-plugin"]);
+
 export function pickTargetInstance(instances, agent) {
   const own = (instances || []).filter((instance) => instance.agentId === agent.id);
   const writable = own.filter((instance) => !instance.readOnly);
@@ -158,7 +161,7 @@ export function pickTargetInstance(instances, agent) {
     writable.find((instance) => !instance.managed) ||
     writable[0];
   if (preferred) return preferred;
-  if (own.length && own.every((instance) => instance.source === "codex-system")) {
+  if (own.length && own.every((instance) => USER_COPY_BESIDE.has(instance.source))) {
     return null;
   }
   if (own.length) {

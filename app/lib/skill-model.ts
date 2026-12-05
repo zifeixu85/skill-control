@@ -57,13 +57,26 @@ const READ_ONLY_REASONS: Record<string, string> = {
   "qclaw-config": "由 QClaw 管理",
   skillhub: "来自 QClaw SkillHub，由 QClaw 管理",
   "office-raccoon-bundled": "办公小浣熊内置技能，随应用更新",
+  "workbuddy-plugin": "WorkBuddy 插件自带，随插件一起更新",
 };
+
+/** Which WorkBuddy plugin or expert a read-only copy came with, and what updates it. */
+function workBuddyPluginReason(instance: SkillInstance): string | null {
+  const plugin = instance.plugin;
+  if (instance.source !== "workbuddy-plugin" || !plugin) return null;
+  const name = plugin.displayName || plugin.name;
+  if (plugin.builtin) return `WorkBuddy 内置插件 ${name} 自带，随 WorkBuddy 更新`;
+  if (plugin.expert) return `专家 ${name} 自带，随专家一起更新`;
+  return `WorkBuddy 插件 ${name} 自带，随插件一起更新`;
+}
 
 export function isReadOnlyInstance(instance: SkillInstance): boolean {
   return instance.readOnly === true || Boolean(instance.source && READ_ONLY_REASONS[instance.source]);
 }
 
 export function readOnlyReason(instance: SkillInstance): string {
+  const fromPlugin = workBuddyPluginReason(instance);
+  if (fromPlugin) return fromPlugin;
   if (instance.source && READ_ONLY_REASONS[instance.source]) return READ_ONLY_REASONS[instance.source];
   return `${instance.sourceLabel || "产品自带"}，只读`;
 }

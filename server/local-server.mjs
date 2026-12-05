@@ -37,6 +37,7 @@ import { createManageRoutes, MANAGE_ROUTES } from "./manage-routes.mjs";
 import { applyPrecedence, SKILL_ADAPTERS } from "./agent-adapters.mjs";
 import { detectInstalledAgents, INSTALL_EVIDENCE } from "./agent-detection.mjs";
 import { isSensitiveCapabilityPath, scanWorkBuddyExperts } from "./workbuddy-experts.mjs";
+import { workBuddyPluginSkillSource } from "./workbuddy-plugin-skills.mjs";
 import { readWorkBuddyExpertUsage } from "./workbuddy-usage.mjs";
 import { scanHermesProfiles } from "./hermes.mjs";
 import { scanOpenClawAgents } from "./openclaw.mjs";
@@ -1336,6 +1337,8 @@ async function scanAgentRoot({
               instance.source = origin.source;
               instance.managed = origin.managed;
               if (origin.readOnly) instance.readOnly = true;
+              // A source may label its copies (which plugin a WorkBuddy skill came with).
+              if (source.tag) source.tag(instance, found[index]);
               if (agent.id === "smartorder") {
                 instance.readOnly = source.readOnly || path.relative(rootPath, skillPath).split(path.sep).includes(".system");
                 instance.sourceLabel = source.label || (instance.readOnly ? "客户端内置" : "本地技能");
@@ -1394,10 +1397,14 @@ async function scanAgentSkills(agent, { visible, homeDirectory, homes, fingerpri
   const adapter = SKILL_ADAPTERS[agent.id]
     ? await SKILL_ADAPTERS[agent.id](homeDirectory).catch(() => null)
     : null;
+  const pluginSource = agent.id === "workbuddy"
+    ? await workBuddyPluginSkillSource(homeDirectory).catch(() => null)
+    : null;
   const scanSources = [
     ...(adapter?.sources || []),
     ...agent.paths.map((sourcePath) => ({ path: sourcePath, readOnly: false, label: "" })),
     ...(smartOrder?.skillSources || []),
+    ...(pluginSource ? [pluginSource] : []),
   ].filter((source, index, list) => list.findIndex((item) => expandHome(item.path) === expandHome(source.path) && item.scope === source.scope) === index)
     // An adapter knows the product's roots; a configured default path it already covers is skipped.
     .filter((source, index, list) => source.annotate || !list.some((item) => item.annotate && expandHome(item.path) === expandHome(source.path)));

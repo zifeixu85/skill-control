@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { errorMessage } from "../../../lib/api";
 import { mergePlugins } from "../../../lib/plugins";
-import type { ScanAgent } from "../../../lib/types";
+import type { AgentRoot, ScanAgent } from "../../../lib/types";
 import { ConfigDetailView } from "../../files/ConfigDetailView";
 import { useData } from "../../providers/DataProvider";
 import { useNav } from "../../providers/NavProvider";
@@ -20,6 +20,13 @@ const PROFILE_TITLES: Record<string, string> = {
   workbuddy: "专家",
   "office-raccoon": "专家",
 };
+
+/** What kind of folder a root is: who manages it (插件自带 · 只读) or that it is a link. */
+function rootNote(root: AgentRoot): string {
+  if (root.sourceLabel) return `${root.sourceLabel}${root.readOnly ? " · 只读" : ""}`;
+  if (root.readOnly) return "只读";
+  return root.realPath && root.realPath !== root.path ? "软链接" : "";
+}
 
 function SkillFolders({ agent }: { agent: ScanAgent }) {
   const { config, updateConfig, primary, savingConfig } = useData();
@@ -51,6 +58,9 @@ function SkillFolders({ agent }: { agent: ScanAgent }) {
           "Skill Control 从这些文件夹读取技能。"
         )}
         {agent.archivedCount ? ` 另有 ${agent.archivedCount} 个已归档的技能，只显示，不参与对比。` : ""}
+        {agent.roots.some((root) => root.readOnly && root.sourceLabel === "插件自带")
+          ? " 插件文件夹只算已启用的插件和专家带的技能，由插件自己更新。"
+          : ""}
       </p>
       <div className="copies">
         {agent.roots.length ? (
@@ -60,7 +70,7 @@ function SkillFolders({ agent }: { agent: ScanAgent }) {
                 {root.path}
                 {root.realPath && root.realPath !== root.path ? ` → ${root.realPath}` : ""}
               </code>
-              <em>{root.realPath && root.realPath !== root.path ? "软链接" : ""}</em>
+              <em>{rootNote(root)}</em>
               <em>{root.available ? `${root.skillCount} 个` : "不存在"}</em>
             </div>
           ))

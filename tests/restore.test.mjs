@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { lstat, mkdir, mkdtemp, readFile, readlink, rm, symlink, writeFile } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, readFile, readlink, rm, symlink, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -140,6 +140,17 @@ test("uninstall from one Agent: a link is only unlinked, a shared folder warns a
 
   const builtin = scan.skills.find((item) => item.name === "builtin");
   await assert.rejects(service.planUninstall({ skillId: builtin.id, agentId: "codex" }), (error) => error.code === "refused" && /Codex 的.*不能在这里卸载/u.test(error.message));
+
+  // A managed copy newer than the user's own: uninstall takes the user's copy, not the managed one.
+  await writeFixtureFile(home, ".codex/skills/dupe/SKILL.md", skill("dupe", "mine"));
+  await writeFixtureFile(home, ".codex/skills/.system/dupe/SKILL.md", skill("dupe", "codex builtin"));
+  const later = new Date(Date.now() + 3_600_000);
+  await utimes(path.join(home, ".codex/skills/.system/dupe/SKILL.md"), later, later);
+  const rescan = JSON.parse(JSON.stringify(await scanAll({ agents: (await setupAgents(home)), visibleAgentIds: ["codex", "claude"] }, { homeDirectory: home })));
+  const dupe = rescan.skills.find((item) => item.name === "dupe");
+  assert.equal(dupe.instances.find((item) => item.agentId === "codex").readOnly, true, "the managed copy sorts first");
+  const dupePlan = await service.planUninstall({ skillId: dupe.id, agentId: "codex" });
+  assert.match(dupePlan.steps[0].path, /\.codex[\\/]skills[\\/]dupe$/u);
 });
 
 async function setupAgents(home) {

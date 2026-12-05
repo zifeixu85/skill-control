@@ -333,7 +333,9 @@ export function createRestoreService({ homeDirectory, homes, stateDirectory, bac
     await homesReady;
     const scan = await getScan();
     const skill = scan.skills.find((item) => item.id === skillId);
-    const instance = skill?.instances.find((item) => item.agentId === agentId);
+    // The user's own copy, when the Agent also has one a product or plugin manages.
+    const own = skill?.instances.filter((item) => item.agentId === agentId) || [];
+    const instance = own.find((item) => !item.readOnly && !item.managed) || own[0];
     if (!instance) throw new LibraryError(404, "没有找到这个 Agent 中的技能。", "not-found");
     const nameOf = (id) => scan.agents.find((agent) => agent.id === id)?.name || id;
     const agentName = nameOf(agentId);

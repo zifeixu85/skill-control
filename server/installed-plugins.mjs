@@ -6,7 +6,7 @@ import { localizedText } from "./frontmatter.mjs";
 import {
   compactHomePath,
   exists,
-  findSkillDirectoryNames,
+  findSkillDirectories,
   homeVariants,
   identifier,
   isWithin,
@@ -98,23 +98,23 @@ async function collectMarkdown(installRoot, declared, fallback, options) {
   return [...names];
 }
 
-async function pluginComponents(installRoot, manifest) {
-  const skills = new Set();
-  for (const relative of declaredPaths(manifest.skills, "./skills")) {
+/** Skill folders a plugin ships: the declared skills paths, plus ./skills when paths are declared. */
+async function pluginSkillDirectories(installRoot, manifest) {
+  const relatives = declaredPaths(manifest.skills, "./skills");
+  if (Array.isArray(manifest.skills) || typeof manifest.skills === "string") relatives.push("./skills");
+  const found = new Map();
+  for (const relative of relatives) {
     const resolved = await resolveInside(installRoot, relative);
     if (!resolved) continue;
-    for (const name of await findSkillDirectoryNames(resolved, installRoot, { limit: COMPONENT_LIMIT })) {
-      skills.add(name);
+    for (const item of await findSkillDirectories(resolved, installRoot, { limit: COMPONENT_LIMIT })) {
+      if (!found.has(item.path) && found.size < COMPONENT_LIMIT) found.set(item.path, item);
     }
   }
-  if (Array.isArray(manifest.skills) || typeof manifest.skills === "string") {
-    const defaultSkills = await resolveInside(installRoot, "./skills");
-    if (defaultSkills) {
-      for (const name of await findSkillDirectoryNames(defaultSkills, installRoot, { limit: COMPONENT_LIMIT })) {
-        skills.add(name);
-      }
-    }
-  }
+  return [...found.values()];
+}
+
+async function pluginComponents(installRoot, manifest, skillDirectories) {
+  const skills = new Set(skillDirectories.map((item) => item.name));
 
   let mcpSource = null;
   if (manifest.mcpServers && typeof manifest.mcpServers === "object") {
@@ -157,7 +157,7 @@ function enabledState(scope, id, enabledPlugins, settingsValid) {
   return typeof value === "boolean" ? value : "unknown";
 }
 
-async function describeInstall({ spec, id, name, marketplace, entry, homes, realPluginsRoot, enabledPlugins, settingsValid, warnings, roots }) {
+async function describeInstall({ spec, id, name, marketplace, entry, homes, realPluginsRoot, enabledPlugins, settingsValid, warnings, roots, skillPaths }) {
   const scope = SCOPES.has(entry.scope) ? entry.scope : "unknown";
   const installPath = typeof entry.installPath === "string" ? path.resolve(entry.installPath) : "";
   const realInstall = installPath ? await realpathOrNull(installPath) : null;
@@ -227,7 +227,9 @@ async function describeInstall({ spec, id, name, marketplace, entry, homes, real
   if (!plugin.version || plugin.version === "unknown") {
     plugin.version = text(manifest.version, 64) || plugin.version;
   }
-  plugin.components = await pluginComponents(realInstall, manifest);
+  const skillDirectories = await pluginSkillDirectories(realInstall, manifest);
+  skillPaths.set(plugin.key, skillDirectories);
+  plugin.components = await pluginComponents(realInstall, manifest, skillDirectories);
   return plugin;
 }
 
@@ -242,6 +244,8 @@ async function scanInstalledPlugins(spec, homeDirectory) {
     marketplaces: [],
     warnings: [],
     roots: new Map(),
+    // plugin.key → [{ name, path }] of the skill folders it ships (internal, not sent).
+    skillPaths: new Map(),
   };
   if (!(await exists(pluginsRoot))) return result;
   result.available = true;
@@ -283,6 +287,7 @@ async function scanInstalledPlugins(spec, homeDirectory) {
       const plugin = await describeInstall({
         spec,
         roots: result.roots,
+        skillPaths: result.skillPaths,
         id,
         ...parsed,
         entry: object(entry),

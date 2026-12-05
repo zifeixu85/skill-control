@@ -25,6 +25,7 @@ import {
   text,
 } from "./fs-safe.mjs";
 import { readWorkBuddyExpertUsage, usageFor } from "./workbuddy-usage.mjs";
+import { skillReferences } from "./expert-skill-refs.mjs";
 
 /**
  * WorkBuddy experts and expert teams, read-only.
@@ -41,6 +42,7 @@ export const WORKBUDDY_MARKETPLACES = [
   { id: "experts", origin: "market", label: "专家市场" },
 ];
 const MEMBER_FILE_LIMIT = 2_000_000;
+const CONNECTOR_LIMIT = 600;
 const MANIFEST_LIMIT = 512_000;
 const FILE_COUNT_LIMIT = 1_500;
 const EXPERT_LIMIT = 300;
@@ -85,6 +87,13 @@ async function registerAvatar(rootPath, relativePath, assets) {
   return id;
 }
 
+/** A member as sent to the page: the skill names its prompt mentions stay internal. */
+function withoutSkillRefs(member) {
+  const copy = { ...member };
+  delete copy.skillRefs;
+  return copy;
+}
+
 async function parseMember(pluginPath, relativePath) {
   const normalizedPath = normalizeRelative(relativePath);
   const extension = path.extname(normalizedPath).toLowerCase();
@@ -120,6 +129,7 @@ async function parseMember(pluginPath, relativePath) {
     maxTurns: Number(readYamlScalar(block, "maxTurns")) || null,
     filePath: normalizedPath,
     avatar: null,
+    skillRefs: skillReferences(source),
   };
 }
 
@@ -213,6 +223,11 @@ async function describeExpert({ name, rootPath, marketplace, versions, pluginsRo
     : skillsRoot
       ? await findSkillDirectoryNames(skillsRoot, rootPath, { maxDepth: 1, limit: 100 })
       : [];
+  // Skills the prompts name that the expert does not ship itself (e.g. workbuddy-pptx).
+  const ownSkills = new Set(skills.map((skill) => skill.toLocaleLowerCase()));
+  const mentionedSkills = [...new Set(members.flatMap((member) => member.skillRefs))]
+    .filter((skill) => !ownSkills.has(skill.toLocaleLowerCase()))
+    .slice(0, 30);
   const avatar =
     (typeof manifest.avatar === "string" && (await registerAvatar(rootPath, manifest.avatar, assets))) ||
     (await registerAvatar(rootPath, "avatars/expert.png", assets));
@@ -244,7 +259,8 @@ async function describeExpert({ name, rootPath, marketplace, versions, pluginsRo
     defaultPrompt: text(localizedText(manifest.defaultInitPrompt), 2_000) || null,
     quickPrompts: localizedList(manifest.quickPrompts, 12, 400),
     skills,
-    members,
+    mentionedSkills,
+    members: members.map(withoutSkillRefs),
     memberCount: members.length,
     fileCount,
     connectorCount: Array.isArray(manifest.connectorIds) ? manifest.connectorIds.length : 0,
@@ -336,7 +352,36 @@ export async function scanWorkBuddyExperts(homeDirectory = homedir(), { usage } 
       }
     }
   }
+  const connectors = await connectorSkills(
+    homeDirectory,
+    new Set(product.items.flatMap((item) => item.mentionedSkills)),
+  );
+  product.items = product.items.map((item) => {
+    const found = item.mentionedSkills.filter((skill) => connectors.has(skill));
+    return found.length
+      ? { ...item, mentionedSkillConnectors: Object.fromEntries(found.map((skill) => [skill, connectors.get(skill)])) }
+      : item;
+  });
   product.itemCount = product.items.length;
   product.memberCount = product.items.reduce((sum, item) => sum + item.memberCount, 0);
   return product;
+}
+
+/**
+ * Which WorkBuddy connector ships each named skill (e.g. xparse-parse comes with the
+ * textin-xparse connector). Such a skill can be used once that connector is turned on.
+ * Only folder names are read.
+ */
+async function connectorSkills(homeDirectory, names) {
+  const found = new Map();
+  if (!names.size) return found;
+  const root = path.join(homeDirectory, ".workbuddy", "connectors-marketplace", "connectors");
+  for (const connector of await listDirectories(root, CONNECTOR_LIMIT)) {
+    if (found.size >= names.size) break;
+    const skills = await listDirectories(path.join(root, connector.name, "skills"), 50);
+    for (const skill of skills) {
+      if (names.has(skill.name) && !found.has(skill.name)) found.set(skill.name, connector.name);
+    }
+  }
+  return found;
 }
