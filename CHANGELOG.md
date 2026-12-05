@@ -26,6 +26,10 @@ on Keep a Changelog and the project follows Semantic Versioning.
   name: the copy goes into WorkBuddy's own skills folder beside it, as with Codex `.system`.
 - Uninstalling a skill from an agent picks the agent's own writable copy, not a read-only
   copy managed by the agent or a plugin.
+- The skills table no longer runs past its edge with the details panel open (the 近 30 天
+  column stood outside the card): the narrow layouts follow the table's own width, Agent
+  columns shrink before anything spills, and a smaller window narrows the details panel
+  first so the list keeps its room. Checked from 408 to 900 px with 3 and 4 Agents.
 
 ## [0.3.1] - 2026-11-26
 

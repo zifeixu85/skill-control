@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useElementWidth } from "../../../hooks/useElementWidth";
 import { useEscape } from "../../../hooks/useEscape";
 import { useResource } from "../../../hooks/useResource";
 import { api } from "../../../lib/api";
@@ -68,7 +69,10 @@ export function SkillsPage() {
   const [tab, setTab] = useState<InspectorTab>("overview");
   const [pending, setPending] = useState<{ skillId: string; agentId: string } | null>(null);
   const [widthText, setWidthText] = usePersistent(widthStore);
-  const width = clampInspector(Number(widthText));
+  // Clamped to the room there is now, so a smaller window shrinks the panel before the list;
+  // the saved width stays, and comes back when the window grows again.
+  const [splitRef, splitWidth] = useElementWidth<HTMLDivElement>(Number.POSITIVE_INFINITY);
+  const width = clampInspector(Number(widthText), splitWidth);
 
   const chips = useMemo(() => {
     const names = Object.fromEntries(primary.map((id) => [id, agentName(id)]));
@@ -167,7 +171,11 @@ export function SkillsPage() {
           导入
         </button>
       </TopBar>
-      <div className={`split ${selected ? "open" : ""}`} style={{ "--inspector-width": `${width}px` } as CSSProperties}>
+      <div
+        ref={splitRef}
+        className={`split ${selected ? "open" : ""}`}
+        style={{ "--inspector-width": `${width}px` } as CSSProperties}
+      >
         <div className="split-list">
           <div className="list-bar">
             <Filters

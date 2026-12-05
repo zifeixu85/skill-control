@@ -97,22 +97,36 @@ body.resizing .inspector-resizer::after {
 }
 
 .table {
-  --slot-w: 118px;
-  --tag-w: 78px;
-  --use-w: 84px;
+  /* The table is its own container: the queries below compare the table's width, not the
+     list column's, which also holds the page padding (12-05: "近 30 天" ran past the edge). */
+  container: skill-table / inline-size;
   background: var(--panel);
   border-radius: var(--r-card);
   box-shadow: 0 0 0 1px var(--line-2);
 }
+/* Column widths live on the rows, because a container query only styles the container's
+   descendants. Agent columns shrink toward --slot-min before the name column gives way, so
+   the grid fits the table whatever the number of Agents; --n comes from SkillTable. */
 .thead,
 .row {
+  --slot-w: 118px;
+  --slot-min: 46px;
+  --tag-w: 78px;
+  --use-w: 84px;
+  --name-min: 220px;
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) var(--tag-w) var(--cols) var(--use-w);
+  grid-template-columns:
+    minmax(var(--name-min), 1fr) var(--tag-w) repeat(var(--n), minmax(var(--slot-min), var(--slot-w)))
+    var(--use-w);
   align-items: center;
 }
+.table[data-slots="0"] :is(.thead, .row) {
+  grid-template-columns: minmax(var(--name-min), 1fr) var(--tag-w) var(--use-w);
+}
 /* A narrow list first slims the Agent columns, then drops the description line; names stay readable. */
-@container (max-width: 720px) {
-  .table {
+@container skill-table (max-width: 760px) {
+  .thead,
+  .row {
     --slot-w: 60px;
     --use-w: 76px;
   }
@@ -120,32 +134,32 @@ body.resizing .inspector-resizer::after {
     display: none;
   }
 }
-@container (max-width: 560px) {
+@container skill-table (max-width: 560px) {
   .row .it-desc {
     display: none;
   }
   .thead,
   .row {
-    grid-template-columns: minmax(150px, 1fr) var(--tag-w) var(--cols) var(--use-w);
+    --name-min: 140px;
   }
 }
 /* Very narrow (inspector open on a small window): the tag column folds away; a copy count
-   still shows on the Agent slot. Cells stay in the grid so columns don't shift. */
-@container (max-width: 440px) {
-  .table {
+   still shows on the Agent slot. Cells stay in the grid so columns don't shift. With the
+   panel clamped to leave the list its room, the table is at least ~408 px wide, which fits
+   the most Agents one can pick (4) at every step: 558, 478 and 380 px minimum. */
+@container skill-table (max-width: 480px) {
+  .thead,
+  .row {
     --tag-w: 0px;
     --slot-w: 46px;
     --use-w: 66px;
+    --name-min: 130px;
   }
   .row > .cell-tags,
   .thead > .th-tags {
     visibility: hidden;
     padding: 0;
     overflow: hidden;
-  }
-  .thead,
-  .row {
-    grid-template-columns: minmax(130px, 1fr) var(--tag-w) var(--cols) var(--use-w);
   }
   .row > div,
   .thead > div {
@@ -171,6 +185,17 @@ body.resizing .inspector-resizer::after {
   align-items: center;
   gap: 7px;
   justify-content: center;
+  min-width: 0;
+}
+/* A shrunken Agent column cuts its name short instead of spilling into the next one. */
+.thead > div > * {
+  flex-shrink: 0;
+}
+.thead .agname {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .thead > div:first-child {
   justify-content: flex-start;

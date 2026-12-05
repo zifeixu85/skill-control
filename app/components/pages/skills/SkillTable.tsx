@@ -99,13 +99,17 @@ export function SkillTable({
   onMore: () => void;
 }) {
   const { primary, agentName } = useData();
-  const style = {
-    "--cols": primary.map(() => "var(--slot-w)").join(" ") || "0px",
-    "--n": primary.length,
-  } as CSSProperties;
+  const style = { "--n": primary.length } as CSSProperties;
   return (
     <>
-      <div className="table" role="table" aria-label="技能列表" aria-rowcount={total} style={style}>
+      <div
+        className="table"
+        role="table"
+        aria-label="技能列表"
+        aria-rowcount={total}
+        data-slots={primary.length}
+        style={style}
+      >
         <div className="thead" role="row">
           <div role="columnheader">技能</div>
           <div role="columnheader" className="th-tags">标记</div>
