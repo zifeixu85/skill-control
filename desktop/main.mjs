@@ -524,7 +524,8 @@ function installSmokeTest(window) {
             window.skillManagerDesktop.getRuntimeInfo(),
             probeImage(),
             probeAssets(),
-            waitFor(() => document.querySelector(".main")?.getAttribute("aria-busy") === "false", 20000),
+            // Well inside the 20 s smoke limit, so a failure still reports every check.
+            waitFor(() => document.querySelector(".main")?.getAttribute("aria-busy") === "false", 12000),
           ]);
           const stylesheets = [...document.querySelectorAll('link[rel="stylesheet"]')];
           const shell = document.querySelector(".app-shell");
