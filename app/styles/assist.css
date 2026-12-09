@@ -218,9 +218,15 @@ a.btn {
   letter-spacing: 0;
   line-height: 1.35;
 }
+/* A scroll box clips at its padding edge, which cut the ring borders and focus rings
+   that cards draw outside themselves (the 常用 Agent picker lost its right and bottom
+   edges). The padding leaves room for them; the negative margin keeps content in place. */
 .modal-body {
+  --ring-room: 4px;
   min-height: 0;
   overflow: auto;
+  padding: var(--ring-room);
+  margin: calc(-1 * var(--ring-room));
 }
 .modal-body .chart-table table {
   width: 100%;
@@ -229,7 +235,7 @@ a.btn {
 }
 .modal-body .chart-table thead th {
   position: sticky;
-  top: 0;
+  top: calc(-1 * var(--ring-room)); /* stick to the scroll edge, not below the padding */
   background: var(--window);
   color: var(--ink-3);
   font-weight: 600;
