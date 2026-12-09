@@ -7,6 +7,31 @@
 All notable changes to Skill Control are documented here. The format is based
 on Keep a Changelog and the project follows Semantic Versioning.
 
+## [0.3.4] - 2026-12-09
+
+### Fixed
+
+- Windows: the app no longer opens as an unstyled page stuck on 扫描中…. The bundled web
+  server registered its built files under Windows paths (`/assets\index-….css`), so every
+  script and stylesheet request answered 404. The desktop build now patches that one line
+  of vinext's static file cache to URL form (vinext 1.4.8 still has it); the build fails if
+  a vinext upgrade moves that code.
+
+### Changed
+
+- Windows shows paths the Windows way: the full path with its drive letter and backslashes
+  (`C:\Users\name\.agents\skills`) instead of `~/.agents/skills`, and 复制路径 copies that
+  full path. macOS and Linux keep `~/…`. Paths no longer mix `/` and `\` either.
+- Windows: the search box hint says Ctrl K (not ⌘K), and scrollbars are thin, without the
+  grey track and arrows.
+
+### Testing
+
+- The packaged-app smoke test now checks that every script and stylesheet loads, the styles
+  apply and the window finishes its first scan; before, it only looked for the page shell,
+  which is there even when nothing loads. CI builds and smoke-tests the Windows app on
+  every push to main and every pull request.
+
 ## [0.3.3] - 2026-12-09
 
 ### Fixed
