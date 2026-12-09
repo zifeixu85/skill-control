@@ -1,8 +1,8 @@
 # 隐私说明 / Privacy Notice
 
-最后更新：2026-11-26（适用于 v0.3.1）
+最后更新：2026-12-09（适用于 v0.3.2）
 
-Last updated: 2026-11-26 (applies to v0.3.1)
+Last updated: 2026-12-09 (applies to v0.3.2)
 
 [中文](#中文) · [English](#english)
 
@@ -24,7 +24,7 @@ Skill Control 在你的电脑上读取各 Agent 的文件，并在本机整理�
 
 | 读取的位置 | 用来做什么 | 保存什么 | 存在哪里 |
 | --- | --- | --- | --- |
-| 各 Agent 的技能目录（如 `~/.claude/skills`、`~/.codex/skills`）和技能库 `~/.agents/skills` | 列出技能、预览文件、判断各 Agent 能否看到某个技能、比较版本 | 路径、文件大小和修改时间、内容指纹；不复制技能内容 | `fingerprint-cache.json`、`library-lock.json` |
+| 各 Agent 的技能目录（如 `~/.claude/skills`、`~/.codex/skills`）和技能库 `~/.agents/skills`；WorkBuddy 已启用的插件和专家自带的技能（`~/.workbuddy/plugins/cache`，只读）；WorkBuddy 连接器自带的技能，只读文件夹名（`~/.workbuddy/connectors-marketplace`） | 列出技能、预览文件、判断各 Agent 能否看到某个技能、比较版本 | 路径、文件大小和修改时间、内容指纹；不复制技能内容 | `fingerprint-cache.json`、`library-lock.json` |
 | 会话记录：`~/.claude/projects`、`~/.codex/sessions`、`~/.codex/archived_sessions`、`~/.workbuddy/projects`、OpenClaw / QClaw 的 `agents/*/sessions`；会话数据库：Codex 的 `~/.codex/state_*.sqlite`、Hermes 的 `state.db`、WorkBuddy 的 `workbuddy.db`、办公小浣熊的 `local-chat.sqlite3`；Hermes 的 `skills/.usage.json`、WorkBuddy 的 `usage-log.json` | “数据”页和概览：会话数、Token、技能使用次数、预估费用；按最近 30 天的会话推荐常用 Agent | 会读取会话记录文件来统计次数和 Token，只保存数字，不保存、不上传对话内容。保存的是：次数、Token 数、技能名、模型名、日期、项目文件夹名（只取文件夹名，不含完整路径），以及用来去重的短哈希。数据库以只读方式打开 | `usage-index.json` |
 | Agent 配置与凭据文件：各 Agent 的 MCP 配置、`~/.claude/settings.json`、`~/.claude.json`、Gemini / WorkBuddy / Hermes 的 `.env` 和设置文件、OpenClaw / QClaw / 办公小浣熊的配置；`~/.npmrc`、`~/.netrc`、`~/.aws/credentials`、`~/.config/gh/hosts.yml`、`~/.docker/config.json`、`~/.lark-cli/config.json`；技能目录里的 `.env*` 文件 | “连接器与 MCP → 密钥”：哪些服务的密钥存在哪里、谁在用、有没有变化。只在打开这一页时读取 | 不显示、不保存密钥的值，只在本机保存一个加盐指纹，用来判断是否变化（只对 16 个字符以上的值计算；技能目录里的 `.env*` 只记键名，不算指纹）。保存键名、位置、指纹、首次看到和变化的时间；盐是本机随机生成的 | `secret-snapshot.json`、`secret-salt` |
 | 各 Agent 的指令、记忆和规则文件（如 `CLAUDE.md`、`AGENTS.md`、memory 文件）、配置详情、插件、MCP 服务、专家与 Profile；WorkBuddy 数据库里的专家使用次数（只查专家 id、次数和时间） | 在对应页面里展示 | 不保存。显示前，像密钥的字段会打码 | — |
@@ -124,7 +124,7 @@ The UI and the local service talk only over the loopback address (`127.0.0.1`), 
 
 | Read from | Used for | Kept | Stored in |
 | --- | --- | --- | --- |
-| Each agent's skill folders (such as `~/.claude/skills`, `~/.codex/skills`) and the library `~/.agents/skills` | Listing skills, previewing files, working out which agent can see which skill, comparing versions | Paths, file sizes and modification times, content fingerprints. Skill content is not copied | `fingerprint-cache.json`, `library-lock.json` |
+| Each agent's skill folders (such as `~/.claude/skills`, `~/.codex/skills`) and the library `~/.agents/skills`; skills that enabled WorkBuddy plugins and experts ship (`~/.workbuddy/plugins/cache`, read-only); skills WorkBuddy connectors ship, folder names only (`~/.workbuddy/connectors-marketplace`) | Listing skills, previewing files, working out which agent can see which skill, comparing versions | Paths, file sizes and modification times, content fingerprints. Skill content is not copied | `fingerprint-cache.json`, `library-lock.json` |
 | Session transcripts: `~/.claude/projects`, `~/.codex/sessions`, `~/.codex/archived_sessions`, `~/.workbuddy/projects`, OpenClaw / QClaw `agents/*/sessions`; session databases: Codex `~/.codex/state_*.sqlite`, Hermes `state.db`, WorkBuddy `workbuddy.db`, Office Raccoon (办公小浣熊) `local-chat.sqlite3`; Hermes `skills/.usage.json`, WorkBuddy `usage-log.json` | The usage page and overview: sessions, tokens, skill use, estimated cost; suggesting primary agents from the last 30 days of sessions | Session files are read to count sessions and tokens. Only numbers are kept; conversation content is never stored or uploaded. Kept: counts, token numbers, skill names, model names, dates, project folder names (the folder name only, not the full path) and short hashes used to avoid counting twice. Databases are opened read-only | `usage-index.json` |
 | Agent configuration and credential files: each agent's MCP configuration, `~/.claude/settings.json`, `~/.claude.json`, the Gemini / WorkBuddy / Hermes `.env` and settings files, OpenClaw / QClaw / Office Raccoon configuration; `~/.npmrc`, `~/.netrc`, `~/.aws/credentials`, `~/.config/gh/hosts.yml`, `~/.docker/config.json`, `~/.lark-cli/config.json`; `.env*` files inside skill folders | Connectors & MCP → Secrets: which services' keys are stored where, who uses them, and whether they changed. Read only when you open that tab | Secret values are never shown or stored. For values of 16 characters or more, a salted fingerprint is kept on your computer to tell whether a value changed (`.env*` files in skill folders: key names only, no fingerprint). Kept: key names, locations, fingerprints, first-seen and changed times; the salt is generated randomly on your computer | `secret-snapshot.json`, `secret-salt` |
 | Agents' instruction, memory and rule files (such as `CLAUDE.md`, `AGENTS.md`, memory files), configuration details, plugins, MCP servers, experts and profiles; expert use counts from WorkBuddy's database (expert id, count and time only) | Showing them on the matching pages | Nothing. Secret-looking fields are masked before display | — |
