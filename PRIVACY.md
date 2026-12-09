@@ -1,8 +1,8 @@
 # 隐私说明 / Privacy Notice
 
-最后更新：2026-12-09（适用于 v0.3.2）
+最后更新：2026-12-09（适用于 v0.3.3）
 
-Last updated: 2026-12-09 (applies to v0.3.2)
+Last updated: 2026-12-09 (applies to v0.3.3)
 
 [中文](#中文) · [English](#english)
 

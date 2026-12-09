@@ -7,6 +7,16 @@
 All notable changes to Skill Control are documented here. The format is based
 on Keep a Changelog and the project follows Semantic Versioning.
 
+## [0.3.3] - 2026-12-09
+
+### Fixed
+
+- Dialogs no longer cut off the borders drawn around their content. In the first-run step
+  你主要用哪几个 Agent？ the Agent cards lost their right or bottom edge, because the
+  dialog's scroll area clipped the ring each card draws outside itself. The scroll area now
+  leaves 4 px around its content for card borders and focus rings; text and cards stay where
+  they were, and the usage table's header still sticks to the top when it scrolls.
+
 ## [0.3.2] - 2026-12-09
 
 ### Added
