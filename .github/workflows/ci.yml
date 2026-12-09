@@ -83,3 +83,36 @@ jobs:
 
       - name: Run packaged desktop smoke test
         run: npm run desktop:smoke
+
+      # ci/** branches only: install real Codex and Claude Code, add sample skills in their
+      # folders and the shared library, then walk the app and keep screenshots plus what the
+      # scan found (detection evidence, skill folders, paths) as an artifact to look at.
+      - name: Install agents and sample skills
+        if: startsWith(github.ref, 'refs/heads/ci/')
+        shell: pwsh
+        run: |
+          npm install -g @openai/codex @anthropic-ai/claude-code
+          codex --version
+          claude --version
+          foreach ($relative in @(".codex\skills\codex-demo", ".claude\skills\claude-demo", ".agents\skills\library-demo")) {
+            $folder = Join-Path $env:USERPROFILE $relative
+            New-Item -ItemType Directory -Force $folder | Out-Null
+            $name = Split-Path $folder -Leaf
+            Set-Content -Encoding utf8 (Join-Path $folder "SKILL.md") "---`nname: $name`ndescription: Sample skill $name for the Windows check.`n---`n`n# $name`n"
+          }
+
+      - name: Capture screenshots and scan
+        if: startsWith(github.ref, 'refs/heads/ci/')
+        run: npm run desktop:smoke
+        env:
+          SKILL_CONTROL_SMOKE_CAPTURE_DIR: ${{ runner.temp }}/smoke-capture
+
+      - name: Upload screenshots and scan
+        if: always() && startsWith(github.ref, 'refs/heads/ci/')
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: windows-smoke-capture
+          path: ${{ runner.temp }}/smoke-capture
+          if-no-files-found: warn
+          retention-days: 7
+

@@ -581,6 +581,11 @@ function installSmokeTest(window) {
         })()
       `);
       clearTimeout(timeout);
+      const captureDirectory = process.env.SKILL_CONTROL_SMOKE_CAPTURE_DIR;
+      if (result.ok && captureDirectory) {
+        const { captureSmokeTour } = await import("./smoke-capture.mjs");
+        result.capture = await captureSmokeTour(window, { directory: captureDirectory, apiBase: getManagerUrl() });
+      }
       finish(result.ok ? 0 : 1, { ...result, startupPage: startupPageShown.has(window.id) });
     } catch (error) {
       clearTimeout(timeout);
