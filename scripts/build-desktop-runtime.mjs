@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { vinextRuntimePatches } from "./vinext-runtime-patches.mjs";
 
 const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_DIRECTORY = path.resolve(SCRIPT_DIRECTORY, "..");
@@ -19,6 +20,7 @@ await writeFile(
   "Skill Control desktop build output\n",
   "utf8",
 );
+const patches = vinextRuntimePatches();
 await build({
   entryPoints: [ENTRY_FILE],
   outfile: OUTPUT_FILE,
@@ -30,4 +32,6 @@ await build({
   minify: false,
   legalComments: "eof",
   logLevel: "info",
+  plugins: [patches.plugin],
 });
+patches.assertApplied();
