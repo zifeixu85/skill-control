@@ -23,14 +23,18 @@ const STEPS = [
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Clicks the first visible button or link whose first line of text is `label`. */
+/**
+ * Clicks the first visible button or link whose first or second line of text is `label`
+ * (sidebar Agents start with their avatar letter).
+ */
 async function clickByLabel(webContents, label) {
   return webContents.executeJavaScript(`
     (() => {
       const label = ${JSON.stringify(label)};
       const target = [...document.querySelectorAll("button, a")].find((element) => {
         if (!element.offsetParent) return false;
-        return (element.innerText || "").trim().split(/\\s+/)[0] === label;
+        const lines = (element.innerText || "").split("\\n").map((line) => line.trim()).filter(Boolean);
+        return lines.slice(0, 2).some((line) => line.split(/\\s+/)[0] === label);
       });
       if (!target) return false;
       target.click();
