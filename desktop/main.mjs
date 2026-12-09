@@ -487,13 +487,47 @@ function installSmokeTest(window) {
               URL.revokeObjectURL(objectUrl);
             }
           };
-          const [healthResponse, pageResponse, runtimeInfo, imageProbe] =
+          // The server-rendered shell shows up even when no script or stylesheet loads
+          // (Windows once answered 404 for every /assets file), so check them directly:
+          // each same-origin asset answers, the stylesheet applies, and the app hydrates
+          // and gets its first scan (.main stops being aria-busy).
+          const waitFor = async (test, ms) => {
+            const end = Date.now() + ms;
+            while (Date.now() < end) {
+              if (test()) return true;
+              await new Promise((resolve) => setTimeout(resolve, 100));
+            }
+            return test();
+          };
+          const probeAssets = async () => {
+            const urls = new Set(
+              [...document.querySelectorAll('link[rel="stylesheet"][href], link[rel="modulepreload"][href], script[src]')]
+                .map((element) => new URL(element.getAttribute("href") || element.getAttribute("src"), window.location.href))
+                .filter((url) => url.origin === window.location.origin)
+                .map(String),
+            );
+            return Promise.all(
+              [...urls].map(async (url) => {
+                try {
+                  const response = await fetch(url, { cache: "no-store" });
+                  return { url, ok: response.ok, status: response.status };
+                } catch (error) {
+                  return { url, ok: false, error: String(error) };
+                }
+              }),
+            );
+          };
+          const [healthResponse, pageResponse, runtimeInfo, imageProbe, assets, hydrated] =
             await Promise.all([
             fetch(expectedApiBase + "/api/health"),
             fetch(window.location.href),
             window.skillManagerDesktop.getRuntimeInfo(),
             probeImage(),
+            probeAssets(),
+            waitFor(() => document.querySelector(".main")?.getAttribute("aria-busy") === "false", 20000),
           ]);
+          const stylesheets = [...document.querySelectorAll('link[rel="stylesheet"]')];
+          const shell = document.querySelector(".app-shell");
           const health = await healthResponse.json();
           const appUpdateApi = window.skillManagerDesktop.appUpdate;
           const appUpdateState = await appUpdateApi.status();
@@ -526,6 +560,13 @@ function installSmokeTest(window) {
               csp.includes("frame-src 'none'"),
             image: imageProbe.ok === true,
             appUpdate: appUpdateWired,
+            assets: assets.length > 0 && assets.every((asset) => asset.ok),
+            styles:
+              stylesheets.length > 0 &&
+              stylesheets.every((link) => Boolean(link.sheet)) &&
+              Boolean(shell) &&
+              getComputedStyle(shell).display === "grid",
+            hydrated,
           };
           return {
             ok: Object.values(checks).every(Boolean),
@@ -534,6 +575,7 @@ function installSmokeTest(window) {
             csp,
             imageProbe,
             appUpdateState,
+            failedAssets: assets.filter((asset) => !asset.ok),
           };
         })()
       `);
