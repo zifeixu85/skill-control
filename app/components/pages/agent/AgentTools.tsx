@@ -4,6 +4,7 @@ import { isUnsupported, useResource } from "../../../hooks/useResource";
 import type { AgentToolItem } from "../../../lib/agent-extras";
 import { api, errorMessage } from "../../../lib/api";
 import { EmptyState, Loading } from "../../ui/basics";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 const KIND_LABELS: Record<string, string> = {
   builtin: "内置",
@@ -55,20 +56,21 @@ function ToolRow({ item }: { item: AgentToolItem }) {
 
 export function AgentTools({ agentId, agentName }: { agentId: string; agentName: string }) {
   const tools = useResource(`agent-tools:${agentId}`, () => api.agentTools(agentId));
+  const paths = usePathDisplay();
   if (isUnsupported(tools.error)) {
     return <EmptyState title="本地服务还没有提供这项数据">更新 Skill Control 后可以查看 {agentName} 能用的工具、MCP 和权限规则。</EmptyState>;
   }
   if (tools.status === "error" && !tools.data) return <EmptyState tone="error" title="读取工具失败">{errorMessage(tools.error)}</EmptyState>;
   if (!tools.data) return <Loading label="正在读取工具…" rows={5} />;
   const { groups, notes } = tools.data;
-  if (!groups.length) return <EmptyState title="没有找到工具配置">{notes.join(" ") || `${agentName} 没有可读取的工具或权限配置。`}</EmptyState>;
+  if (!groups.length) return <EmptyState title="没有找到工具配置">{paths.text(notes.join(" ") || `${agentName} 没有可读取的工具或权限配置。`)}</EmptyState>;
   return (
     <div className="tool-groups">
       {groups.map((group) => (
         <section key={group.id} className="tool-group" aria-label={group.label}>
           <h3>
             {group.label} <em>{group.items.length}</em>
-            {group.source ? <small>{group.source}</small> : null}
+            {group.source ? <small>{paths.text(group.source)}</small> : null}
           </h3>
           <ul>
             {group.items.map((item, index) => (
@@ -80,7 +82,7 @@ export function AgentTools({ agentId, agentName }: { agentId: string; agentName:
       {notes.length ? (
         <ul className="footnote-list">
           {notes.map((note) => (
-            <li key={note}>{note}</li>
+            <li key={note}>{paths.text(note)}</li>
           ))}
         </ul>
       ) : null}

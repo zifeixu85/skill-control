@@ -53,7 +53,7 @@ function expand(entry, homeDirectory) {
   return entry.startsWith("~/") ? path.join(homeDirectory, entry.slice(2)) : entry;
 }
 
-const compact = (file, homeDirectory) => (file === homeDirectory ? "~" : file.startsWith(`${homeDirectory}${path.sep}`) ? `~/${file.slice(homeDirectory.length + 1)}` : file);
+const compact = (file, homeDirectory) => (file === homeDirectory ? "~" : file.startsWith(`${homeDirectory}${path.sep}`) ? `~/${file.slice(homeDirectory.length + 1).split(path.sep).join("/")}` : file);
 
 async function exists(file) {
   return Boolean(await stat(file).catch(() => null));

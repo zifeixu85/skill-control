@@ -9,12 +9,14 @@ import { RESTORE_STEP_LABELS, toggleUnit, type RestorePlan, type RestoreStep } f
 import { useData } from "../providers/DataProvider";
 import { ConfirmSheet } from "./ConfirmSheet";
 import { RestoreUnits } from "./RestoreUnits";
+import { usePathDisplay } from "../../hooks/usePathDisplay";
 
 function StepText({ step }: { step: RestoreStep }) {
+  const paths = usePathDisplay();
   if (step.type === "restore-backup" && step.from) {
     return (
       <>
-        用备份 <code>{step.from}</code> 替换现在的内容
+        用备份 <code>{paths.path(step.from)}</code> 替换现在的内容
       </>
     );
   }
@@ -22,7 +24,7 @@ function StepText({ step }: { step: RestoreStep }) {
   if (step.type === "restore-trash") return <>从回收站放回原位</>;
   return step.from ? (
     <>
-      从 <code>{step.from}</code> 放回
+      从 <code>{paths.path(step.from)}</code> 放回
     </>
   ) : (
     <>恢复到这次改动之前</>
@@ -31,13 +33,14 @@ function StepText({ step }: { step: RestoreStep }) {
 
 function InstallSteps({ steps }: { steps: RestoreStep[] }) {
   const { agentName } = useData();
+  const paths = usePathDisplay();
   return (
     <>
       {steps.map((step, index) => (
         <div className="plan-action" key={`${step.type}-${step.target}-${index}`}>
           <div className="plan-line">
             <span className={`tag ${step.type === "trash-created" ? "warn" : ""}`}>{RESTORE_STEP_LABELS[step.type] || step.type}</span>
-            <code>{step.target}</code>
+            <code>{paths.path(step.target)}</code>
           </div>
           <p>
             {step.agentId ? `${agentName(step.agentId)} · ` : ""}

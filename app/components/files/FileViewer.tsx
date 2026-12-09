@@ -9,6 +9,7 @@ import { BlobImage } from "../ui/BlobImage";
 import { CodeView, languageLabel, MaskNote } from "../ui/CodeView";
 import { EmptyState, Segmented } from "../ui/basics";
 import { MarkdownView } from "../ui/MarkdownView";
+import { usePathDisplay } from "../../hooks/usePathDisplay";
 
 export type ViewMode = "rendered" | "source";
 
@@ -88,9 +89,10 @@ export function FileViewer({
   assetSrc: (path: string) => string;
   onOpenFile?: (path: string) => void;
 }) {
+  const paths = usePathDisplay();
   const meta = (
     <div className="code-meta">
-      <code>{file.path}</code>
+      <code>{paths.path(file.path)}</code>
       <span>
         {formatBytes(file.size)}
         {file.previewKind === "text" ? ` · ${languageLabel(file.language, file.path)}` : ""} · 只读

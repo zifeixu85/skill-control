@@ -10,9 +10,11 @@ import { TRASH_SOURCE_LABELS, type TrashEntry } from "../../../lib/history";
 import { applyFailureMessage, classifyApplyError } from "../../../lib/plan-flow";
 import { useData } from "../../providers/DataProvider";
 import { useToast } from "../../providers/ToastProvider";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 /** One row: its own confirm step, busy state and error, so rows never block each other. */
 function TrashRow({ item, now }: { item: TrashEntry; now: number }) {
+  const paths = usePathDisplay();
   const { agentName } = useData();
   const toast = useToast();
   const [confirming, setConfirming] = useState(false);
@@ -43,8 +45,8 @@ function TrashRow({ item, now }: { item: TrashEntry; now: number }) {
         <div className="it-title" title={item.name}>
           {item.name}
         </div>
-        <div className="it-meta mono" title={item.originalPath}>
-          {item.originalPath}
+        <div className="it-meta mono" title={paths.path(item.originalPath)}>
+          {paths.path(item.originalPath)}
         </div>
         <div className="it-desc">
           {TRASH_SOURCE_LABELS[item.source] || item.source}
@@ -70,7 +72,7 @@ function TrashRow({ item, now }: { item: TrashEntry; now: number }) {
         </span>
       ) : (
         <span className="it-acts">
-          <button type="button" className="btn sm" onClick={() => setConfirming(true)} title={`放回 ${item.originalPath}`}>
+          <button type="button" className="btn sm" onClick={() => setConfirming(true)} title={`放回 ${paths.path(item.originalPath)}`}>
             恢复
           </button>
         </span>

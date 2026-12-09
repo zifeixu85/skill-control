@@ -13,6 +13,7 @@ import { useNav } from "../../providers/NavProvider";
 import { AgentAvatar } from "../../ui/Avatar";
 import { EmptyState, Loading, Segmented } from "../../ui/basics";
 import { SortControl, useSortedList } from "../../ui/SortControl";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 export const CLI_KEY = "cli-tools";
 export const loadCliTools = () => api.cliTools();
@@ -44,6 +45,7 @@ function matches(tool: CliTool, query: string): boolean {
 /** Per-Agent availability as small avatars with a status dot. */
 export function Availability({ tool }: { tool: CliTool }) {
   const { agentName } = useData();
+  const paths = usePathDisplay();
   if (!tool.availability.length) return null;
   return (
     <span className="avail-row" aria-label={tool.availability.map((entry) => `${agentName(entry.agentId)}${entry.available === true ? "能用" : entry.available === false ? "找不到" : "无法判断"}`).join("，")}>
@@ -51,7 +53,7 @@ export function Availability({ tool }: { tool: CliTool }) {
         <span
           key={entry.agentId}
           className={`avail ${entry.available === true ? "ok" : entry.available === false ? "bad" : "na"}`}
-          title={`${agentName(entry.agentId)}：${entry.available === true ? "能用" : entry.available === false ? "找不到这个命令" : "不确定"}${entry.allowed === false ? "，没有放行规则（每次运行都要先问你）" : entry.allowed === true ? "，已放行" : ""}${entry.detail ? `（${entry.detail}）` : ""}`}
+          title={`${agentName(entry.agentId)}：${entry.available === true ? "能用" : entry.available === false ? "找不到这个命令" : "不确定"}${entry.allowed === false ? "，没有放行规则（每次运行都要先问你）" : entry.allowed === true ? "，已放行" : ""}${entry.detail ? `（${paths.text(entry.detail)}）` : ""}`}
         >
           <AgentAvatar id={entry.agentId} size="xs" />
           <i aria-hidden="true" />
@@ -63,6 +65,7 @@ export function Availability({ tool }: { tool: CliTool }) {
 
 function ToolRow({ tool }: { tool: CliTool }) {
   const { openDrawer } = useNav();
+  const paths = usePathDisplay();
   const owner = ownerText(tool);
   const second = [tool.description, tool.path].filter(Boolean);
   return (
@@ -74,10 +77,10 @@ function ToolRow({ tool }: { tool: CliTool }) {
           {tool.deep ? <span className="tag info">逐个 Agent 检查</span> : null}
         </span>
         {second.length ? (
-          <span className="cli-line2 clamp-1" title={second.join(" · ")}>
+          <span className="cli-line2 clamp-1" title={paths.text(second.join(" · "))}>
             {tool.description ? <span>{tool.description}</span> : null}
             {tool.description && tool.path ? <span className="sep">·</span> : null}
-            {tool.path ? <code>{tool.path}</code> : null}
+            {tool.path ? <code>{paths.path(tool.path)}</code> : null}
           </span>
         ) : null}
       </span>
@@ -92,6 +95,7 @@ function ToolRow({ tool }: { tool: CliTool }) {
 /** 命令行工具: every tool detected on this Mac, AI-related ones first; a row opens its detail. */
 export function CliTools() {
   const tools = useResource(CLI_KEY, loadCliTools);
+  const paths = usePathDisplay();
   const [scope, setScope] = usePersistent(scopeStore);
   const [query, setQuery] = useState("");
   const all = tools.data?.tools || NO_TOOLS;
@@ -123,7 +127,7 @@ export function CliTools() {
         <SortControl value={key} options={options} onChange={setKey} labels={CLI_SORT_LABELS} />
       </div>
       {!all.length ? (
-        <EmptyState title="没有找到命令行工具">在 ~/.local/bin、npm 全局目录、uv 工具目录和应用里都没有找到。</EmptyState>
+        <EmptyState title="没有找到命令行工具">在 {paths.path("~/.local/bin")}、npm 全局目录、uv 工具目录和应用里都没有找到。</EmptyState>
       ) : !sorted.length ? (
         <EmptyState
           title={query ? `没有匹配“${query}”的工具` : "没有 AI 相关的命令行工具"}

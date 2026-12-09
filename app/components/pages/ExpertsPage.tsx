@@ -15,6 +15,7 @@ import { AgentAvatar, ExpertAvatar } from "../ui/Avatar";
 import { EmptyState, Loading, SectionHeading, TopBar } from "../ui/basics";
 import { ChipRow, ItemText } from "../ui/Item";
 import { SortControl, useSortedList } from "../ui/SortControl";
+import { usePathDisplay } from "../../hooks/usePathDisplay";
 
 /** Status (使用中, 已打包) → kind (专家, model) → counts (技能, 用过 N 次). */
 export function expertChips(capability: Capability): ChipSpec[] {
@@ -83,6 +84,7 @@ export const expertsTabStore = persistentStore<string>("experts-tab", "all", (va
 
 export function ExpertsPage() {
   const { capabilities } = useData();
+  const paths = usePathDisplay();
   const scrollRef = useScrollMemory<HTMLDivElement>("experts");
   const [tabChoice, setTab] = usePersistent(expertsTabStore);
   const products = (capabilities.data?.products || []).filter((product) => product.items.length);
@@ -134,7 +136,7 @@ export function ExpertsPage() {
                 <Group
                   key={product.id}
                   title={product.name}
-                  note={`${product.items.length} 个${/^[A-Za-z]/u.test(product.kindLabel) ? " " : ""}${product.kindLabel}${product.sourcePath ? ` · ${product.sourcePath}` : ""}`}
+                  note={`${product.items.length} 个${/^[A-Za-z]/u.test(product.kindLabel) ? " " : ""}${product.kindLabel}${product.sourcePath ? ` · ${paths.path(product.sourcePath)}` : ""}`}
                   items={sorted(product.items)}
                   agentId={product.id}
                 />

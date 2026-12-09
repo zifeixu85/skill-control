@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePersistent } from "../hooks/usePersistent";
+import { usePlatform } from "../hooks/usePlatform";
 import { navigateTarget } from "../lib/navigation";
 import { onboardingLaterStore } from "../lib/onboarding";
 import { DrawerHost } from "./drawers/DrawerHost";
@@ -86,6 +87,7 @@ function Shell() {
   const { route, go, drawer } = useNav();
   const { needsOnboarding, scan } = useData();
   const [theme] = usePersistent(themeStore);
+  const platform = usePlatform();
   // 稍后再说 (or Esc / the backdrop) is remembered: no sheet at the next start, a banner on 概览 instead.
   const [later, setLater] = usePersistent(onboardingLaterStore);
 
@@ -94,6 +96,10 @@ function Shell() {
     if (theme === "light" || theme === "dark") root.dataset.theme = theme;
     else delete root.dataset.theme;
   }, [theme]);
+  // Windows-only styles (thin scrollbars) key off <html data-platform>.
+  useEffect(() => {
+    document.documentElement.dataset.platform = platform;
+  }, [platform]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

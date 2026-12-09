@@ -22,6 +22,7 @@ import { useNav } from "../../providers/NavProvider";
 import { AgentAvatar } from "../../ui/Avatar";
 import { InfoPopover } from "../../ui/InfoPopover";
 import { ChipRow, ItemText, TagStack } from "../../ui/Item";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 /** Visibility counts as colored chips, problems before the rest, number emphasised. */
 function visibilityChips(counts: ReturnType<typeof agentCounts>): ChipSpec[] {
@@ -54,6 +55,7 @@ function gapLine(data: LibraryData, agent: LibraryAgent, counts: ReturnType<type
 }
 
 export function AgentStrip({ data, agents }: { data: LibraryData; agents: LibraryAgent[] }) {
+  const paths = usePathDisplay();
   const { primary: appPrimary } = useData();
   const { setLibraryRequest } = useNav();
   const primary = primaryLibraryAgents(data, appPrimary);
@@ -76,7 +78,7 @@ export function AgentStrip({ data, agents }: { data: LibraryData; agents: Librar
                     {/* Product details ("不合并同名技能…") live behind ⓘ, not in the card text. */}
                     {agent.notes ? (
                       <InfoPopover label={`${agent.name} 读取技能库的细节`}>
-                        {agent.notes}
+                        {paths.text(agent.notes)}
                       </InfoPopover>
                     ) : null}
                   </span>
@@ -116,14 +118,16 @@ function entryChips(entry: LibraryEntry): ChipSpec[] {
 }
 
 function Dot({ entry, agentId }: { entry: LibraryEntry; agentId: string }) {
+  const paths = usePathDisplay();
   const { agentName } = useData();
   const fanout = entry.fanout[agentId];
   if (!fanout) return <span className="vis none" aria-label="不适用" />;
-  const label = `${agentName(agentId)}：${STATE_LABELS[fanout.state]}${fanout.reason ? `，${fanout.reason}` : ""}`;
+  const label = `${agentName(agentId)}：${STATE_LABELS[fanout.state]}${fanout.reason ? `，${paths.text(fanout.reason)}` : ""}`;
   return <span className={`vis ${fanout.state}`} role="img" aria-label={label} title={label} />;
 }
 
 export function EntriesTable({ entries, agents }: { entries: LibraryEntry[]; agents: LibraryAgent[] }) {
+  const paths = usePathDisplay();
   const { views } = useData();
   const { go } = useNav();
   const opened = useOpenedItem("library");
@@ -170,7 +174,7 @@ export function EntriesTable({ entries, agents }: { entries: LibraryEntry[]; age
                       )
                     }
                     titleText={entry.name}
-                    meta={entry.target ? `→ ${entry.target}` : null}
+                    meta={entry.target ? `→ ${paths.path(entry.target)}` : null}
                     mono
                   />
                 </th>

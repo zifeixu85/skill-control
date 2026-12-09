@@ -13,6 +13,7 @@ import { Tabs } from "../../ui/basics";
 import { PanelShell } from "../../ui/PanelShell";
 import { primaryInstance, SkillActions, useReveal } from "./SkillActions";
 import { SkillOverview } from "./SkillOverview";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 export type InspectorTab = "overview" | "files" | "config";
 
@@ -24,6 +25,7 @@ const TABS: { id: InspectorTab; label: string }[] = [
 
 /** Which physical copy the 文件 / 配置详情 tabs show; one option per real directory. */
 function CopyPicker({ view, value, onChange }: { view: SkillView; value: string; onChange: (id: string) => void }) {
+  const paths = usePathDisplay();
   const { agents, agentName } = useData();
   const groups = groupCopies(view, agents.map((agent) => agent.id));
   if (groups.length < 2) return null;
@@ -35,7 +37,7 @@ function CopyPicker({ view, value, onChange }: { view: SkillView; value: string;
       <select value={current.instances[0].id} onChange={(event) => onChange(event.target.value)}>
         {groups.map((group) => (
           <option key={group.key} value={group.instances[0].id}>
-            {group.agentIds.map(agentName).join("、")} · {group.path}
+            {group.agentIds.map(agentName).join("、")} · {paths.path(group.path)}
             {group.modifiedAt ? ` · ${formatMonthDay(group.modifiedAt)}` : ""}
           </option>
         ))}

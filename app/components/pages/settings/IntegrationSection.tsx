@@ -11,6 +11,7 @@ import { CopiesIcon } from "../../icons";
 import { useData } from "../../providers/DataProvider";
 import { useToast } from "../../providers/ToastProvider";
 import { AgentAvatar } from "../../ui/Avatar";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 type Pending = "cli-install" | "cli-uninstall" | "skill" | null;
 
@@ -41,6 +42,7 @@ function CliTool({ pending, setPending }: { pending: Pending; setPending: (next:
   const [busy, setBusy] = useState(false);
   const cli = launcher.data;
   const refresh = cli?.installed && !cli.upToDate;
+  const paths = usePathDisplay();
 
   const run = async (action: "install" | "uninstall") => {
     setBusy(true);
@@ -86,25 +88,25 @@ function CliTool({ pending, setPending }: { pending: Pending; setPending: (next:
       ) : !cli ? (
         <p className="muted small">正在读取…</p>
       ) : !cli.supported ? (
-        <p className="inline-note">{cli.reason || "这个系统上暂时不能安装命令行工具（目前支持 macOS 和 Linux）。"}</p>
+        <p className="inline-note">{paths.text(cli.reason || "这个系统上暂时不能安装命令行工具（目前支持 macOS 和 Linux）。")}</p>
       ) : (
         <div className="int-status">
           <span className={`tag ${cli.installed ? "" : "mute"}`}>{cli.installed ? (refresh ? "需要更新" : "已安装") : "未安装"}</span>
-          <code title={cli.path}>{cli.path}</code>
+          <code title={paths.path(cli.path)}>{paths.path(cli.path)}</code>
           {cli.installed && cli.runsWith ? <span className="muted small">启动 {cli.runsWith}</span> : null}
         </div>
       )}
       {cli?.foreign ? (
         <p className="inline-note warn">
-          <code>{cli.path}</code> 已经是另一个文件，不是 Skill Control 写的，所以不会覆盖它。先自己处理这个文件，再回来安装。
+          <code>{paths.path(cli.path)}</code> 已经是另一个文件，不是 Skill Control 写的，所以不会覆盖它。先自己处理这个文件，再回来安装。
         </p>
       ) : null}
       {cli?.installed && cli.onPath === false ? (
-        <p className="inline-note warn">{cli.pathHint || "~/.local/bin 还不在 PATH 里：在 ~/.zshrc 里加一行 export PATH=\"$HOME/.local/bin:$PATH\"，新开的终端就能直接用。"}</p>
+        <p className="inline-note warn">{paths.text(cli.pathHint || "~/.local/bin 还不在 PATH 里：在 ~/.zshrc 里加一行 export PATH=\"$HOME/.local/bin:$PATH\"，新开的终端就能直接用。")}</p>
       ) : null}
       {pending === "cli-install" && cli ? (
         <ConfirmRow
-          text={`写入 ${cli.path}：一个启动这个应用里命令行的小脚本。应用移动或更新后它也能找到新位置，随时可以卸载。`}
+          text={`写入 ${paths.path(cli.path)}：一个启动这个应用里命令行的小脚本。应用移动或更新后它也能找到新位置，随时可以卸载。`}
           action={refresh ? "确认更新" : "确认安装"}
           busy={busy}
           onConfirm={() => void run("install")}
@@ -113,7 +115,7 @@ function CliTool({ pending, setPending }: { pending: Pending; setPending: (next:
       ) : null}
       {pending === "cli-uninstall" && cli ? (
         <ConfirmRow
-          text={`删除 ${cli.path}（只删 Skill Control 写的这个脚本，技能和历史都不动）。`}
+          text={`删除 ${paths.path(cli.path)}（只删 Skill Control 写的这个脚本，技能和历史都不动）。`}
           action="确认卸载"
           busy={busy}
           onConfirm={() => void run("uninstall")}

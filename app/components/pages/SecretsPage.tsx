@@ -28,6 +28,7 @@ import { useToast } from "../providers/ToastProvider";
 import { AgentAvatar } from "../ui/Avatar";
 import { EmptyState, Loading, SectionHeading, Segmented } from "../ui/basics";
 import { RowMenu } from "../ui/RowMenu";
+import { usePathDisplay } from "../../hooks/usePathDisplay";
 
 export const SECRETS_KEY = "secrets";
 
@@ -44,6 +45,7 @@ function StorageTag({ storage }: { storage: SecretStorage }) {
 }
 
 function SecretRow({ item, change }: { item: SecretItem; change: SecretChange | null }) {
+  const paths = usePathDisplay();
   const { agentName } = useData();
   const toast = useToast();
   const now = useNow();
@@ -71,8 +73,8 @@ function SecretRow({ item, change }: { item: SecretItem; change: SecretChange | 
           <StorageTag storage={item.storage} />
           {change ? <span className={`tag ${change.kind === "removed" ? "mute" : "warn"}`}>{CHANGE_LABELS[change.kind]}</span> : null}
         </div>
-        <code className="secret-loc clamp-1" title={item.location}>
-          {item.location || "位置未知"}
+        <code className="secret-loc clamp-1" title={paths.path(item.location)}>
+          {paths.path(item.location) || "位置未知"}
         </code>
         <div className="secret-meta">
           {item.agents.length ? (
@@ -91,7 +93,7 @@ function SecretRow({ item, change }: { item: SecretItem; change: SecretChange | 
           ) : null}
           {when ? <span className="nowrap">{when}</span> : null}
         </div>
-        {item.note ? <div className="secret-note">{item.note}</div> : null}
+        {item.note ? <div className="secret-note">{paths.text(item.note)}</div> : null}
       </div>
       <div className="secret-acts">
         <RowMenu label={`${item.keyName} 的更多操作`} items={[{ label: "复制这一项的提示词", title: "复制一段给 AI 的说明；只复制，不改任何东西", onSelect: () => void copy() }]} />

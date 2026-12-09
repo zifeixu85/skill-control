@@ -27,6 +27,7 @@ import { RemedyActions, RemedyPanel } from "../../ui/RemedyPanel";
 import { AgentUpdateDialog } from "./AgentUpdateDialog";
 import { useAgentJobs } from "./agentJobs";
 import { RunningProgress } from "../../ui/RunningProgress";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 export const AGENT_VERSIONS_KEY = "agent-versions";
 export const loadAgentVersions = () => api.agentVersions();
@@ -83,6 +84,7 @@ function AgentVersionRow({ agent }: { agent: AgentVersion }) {
   const now = useNow();
   const [open, setOpen] = useState(false);
   const remedyId = useId();
+  const paths = usePathDisplay();
   const source = versionSourceLabel(agent.latest?.source || null);
   const installedFrom = versionSourceLabel(agent.installed?.source || null);
   const hasCommands = Boolean(agent.remedy?.commands.length);
@@ -129,15 +131,15 @@ function AgentVersionRow({ agent }: { agent: AgentVersion }) {
             </>
           ) : null}
         </div>
-        {agent.error ? <div className="it-desc danger-text">{agent.error}</div> : null}
+        {agent.error ? <div className="it-desc danger-text">{paths.text(agent.error)}</div> : null}
         {!agent.error && agent.status === "unknown" ? (
-          <div className="it-desc">{agent.reason || (agent.installed ? "查不到最新版本，无法比较。" : "找不到本机安装的版本。")}</div>
+          <div className="it-desc">{paths.text(agent.reason || (agent.installed ? "查不到最新版本，无法比较。" : "找不到本机安装的版本。"))}</div>
         ) : null}
         {needsUpdate && !hasCommands && !updateId && !agent.openApp ? <div className="it-desc">{inAppHint(agent.name)}</div> : null}
         {!agent.active ? <div className="it-desc">另一份排在 PATH 前面，平时运行的不是这一份。</div> : null}
         {installedFrom && agent.installed?.path ? (
-          <div className="it-desc mono" title={agent.installed.path}>
-            {installedFrom} · {agent.installed.path}
+          <div className="it-desc mono" title={paths.path(agent.installed.path)}>
+            {installedFrom} · {paths.path(agent.installed.path)}
           </div>
         ) : null}
       </div>

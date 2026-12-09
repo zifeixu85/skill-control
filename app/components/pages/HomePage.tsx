@@ -18,6 +18,7 @@ import { AgentUpdatesHint } from "./home/AgentUpdatesHint";
 import { NewAgentsNotice } from "./home/NewAgentsNotice";
 import { TotalsStrip } from "./usage/TotalsStrip";
 import { HomeNotes } from "./home/HomeNotes";
+import { usePathDisplay } from "../../hooks/usePathDisplay";
 
 export function RescanButton() {
   const { refresh } = useData();
@@ -48,6 +49,7 @@ export function RescanButton() {
 
 function SharedFolders() {
   const { scan, primary, agentName, views } = useData();
+  const paths = usePathDisplay();
   const roots = (scan.data?.sharedRoots || []).filter(
     (root) => root.agentIds.length > 1 && root.agentIds.some((id) => primary.includes(id)),
   );
@@ -70,8 +72,8 @@ function SharedFolders() {
             ))}
           </div>
           <p>
-            <b>{joinNames(root.agentIds.map(agentName))} 共用一个技能文件夹</b>：<code>{root.realPath}</code>
-            {root.managedBy ? `（由 ${root.managedBy} 管理）` : ""}。放进这里的技能它们都能用，Skill Control 不会重复安装。
+            <b>{joinNames(root.agentIds.map(agentName))} 共用一个技能文件夹</b>：<code>{paths.path(root.realPath)}</code>
+            {root.managedBy ? `（由 ${paths.text(root.managedBy)} 管理）` : ""}。放进这里的技能它们都能用，Skill Control 不会重复安装。
           </p>
         </div>
       ))}

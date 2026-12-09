@@ -21,6 +21,7 @@ import { useNav } from "../../providers/NavProvider";
 import { useToast } from "../../providers/ToastProvider";
 import { useNow } from "../../../hooks/useNow";
 import { Segmented, Switch } from "../../ui/basics";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 const SCOPES: { id: AutoLinkScope; label: string }[] = [
   { id: "primary", label: "常用 Agent" },
@@ -67,6 +68,7 @@ function useAutoLinkWriter() {
 export function LibraryStatus({ data }: { data: LibraryData }) {
   const { agentName, primary: appPrimary } = useData();
   const { setLibraryRequest } = useNav();
+  const paths = usePathDisplay();
   const now = useNow();
   const { save, saving } = useAutoLinkWriter();
   const primary = primaryLibraryAgents(data, appPrimary);
@@ -118,7 +120,7 @@ export function LibraryStatus({ data }: { data: LibraryData }) {
               {consent.map((agent) => agent.name).join("、")} 要在配置里加一次技能库目录才能看到，需要你同意。
             </span>
           ) : null}
-          {sentence.note ? <span className="muted">{sentence.note}</span> : null}
+          {sentence.note ? <span className="muted">{paths.text(sentence.note)}</span> : null}
         </div>
         <div className="lib-status-acts">
           {consent.map((agent) => (

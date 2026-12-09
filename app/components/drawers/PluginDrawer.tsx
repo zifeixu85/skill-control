@@ -9,6 +9,7 @@ import { useData } from "../providers/DataProvider";
 import { LetterLogo, PluginLogo } from "../ui/Avatar";
 import { Tabs } from "../ui/basics";
 import { Drawer } from "./Drawer";
+import { usePathDisplay } from "../../hooks/usePathDisplay";
 
 type Tab = "overview" | "config";
 
@@ -29,6 +30,7 @@ function NameList({ title, names }: { title: string; names: string[] }) {
 
 function Overview({ plugin, variants }: { plugin: Plugin; variants: Plugin[] }) {
   const { integrations, agentName } = useData();
+  const paths = usePathDisplay();
   const state = pluginState(plugin);
   const connectors = pluginConnectors(plugin, integrations.data?.connectors || []);
   const components = componentsOf(plugin);
@@ -81,7 +83,7 @@ function Overview({ plugin, variants }: { plugin: Plugin; variants: Plugin[] }) 
           </div>
           {plugin.projectPath ? (
             <div>
-              <code>{plugin.projectPath}</code>
+              <code>{paths.path(plugin.projectPath)}</code>
               <em>只在这个项目里</em>
               <em />
             </div>

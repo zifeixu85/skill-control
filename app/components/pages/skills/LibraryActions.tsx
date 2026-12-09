@@ -9,6 +9,7 @@ import type { SkillView } from "../../../lib/skill-model";
 import { PauseIcon, PlayIcon } from "../../icons";
 import { useNav } from "../../providers/NavProvider";
 import { AgentAvatar } from "../../ui/Avatar";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 /** States in which a pause has something to turn off. */
 const PAUSABLE = new Set(["visible", "duplicate", "private-copy"]);
@@ -38,6 +39,7 @@ function PausedBanner({ entry, agents, onResume }: { entry: LibraryEntry; agents
 
 /** 技能库 actions for one skill; every action opens the plan review before anything is written. */
 export function LibraryActions({ view }: { view: SkillView }) {
+  const paths = usePathDisplay();
   const library = useResource("library", () => api.library());
   const { go, setLibraryRequest } = useNav();
   if (!library.data || isUnsupported(library.error)) return null;
@@ -63,7 +65,7 @@ export function LibraryActions({ view }: { view: SkillView }) {
       </div>
       {!entry ? (
         <div className="source-box">
-          <span className="source-label">还不在技能库里。放进 ~/.agents/skills 后，会自动读取技能库的 Agent 直接能看到，其他 Agent 再逐个接入。</span>
+          <span className="source-label">还不在技能库里。放进 {paths.path("~/.agents/skills")} 后，会自动读取技能库的 Agent 直接能看到，其他 Agent 再逐个接入。</span>
           <button type="button" className="btn sm" onClick={() => ask("adopt", `把 ${view.title} 放进技能库`)}>
             放进技能库
           </button>
@@ -74,7 +76,7 @@ export function LibraryActions({ view }: { view: SkillView }) {
           <div className="lib-skill-head">
             <span className="tag mute">{KIND_LABELS[entry.kind]}</span>
             <button type="button" className="link-btn" onClick={() => go("library")}>
-              {library.data.root}/{skill}
+              {paths.path(`${library.data.root}/${skill}`)}
             </button>
           </div>
           <div className="lib-skill-agents">

@@ -8,19 +8,36 @@ import { CopiesIcon } from "../icons";
 import { useToast } from "../providers/ToastProvider";
 import { CodeView, languageLabel, MaskNote } from "../ui/CodeView";
 import { EmptyState, KvTable, Loading } from "../ui/basics";
+import { usePathDisplay } from "../../hooks/usePathDisplay";
 
 export { copyText };
 
-export function CopyPathButton({ path, label = "复制路径", compact }: { path: string; label?: string; compact?: boolean }) {
+/**
+ * Copies a path as this system writes it (C:\Users\… on Windows). `verbatim` copies the
+ * text unchanged, for commands, which are shown and run exactly as written.
+ */
+export function CopyPathButton({
+  path,
+  label = "复制路径",
+  compact,
+  verbatim,
+}: {
+  path: string;
+  label?: string;
+  compact?: boolean;
+  verbatim?: boolean;
+}) {
   const toast = useToast();
+  const paths = usePathDisplay();
+  const value = verbatim ? path : paths.path(path);
   return (
     <button
       type="button"
       className={`btn sm ${compact ? "icon-only" : ""}`}
-      title={compact ? `${label}：${path}` : undefined}
+      title={compact ? `${label}：${value}` : undefined}
       aria-label={compact ? label : undefined}
       onClick={async () => {
-        const copied = await copyText(path);
+        const copied = await copyText(value);
         toast.show(copied ? `已${label}` : COPY_FAILED, copied ? {} : { tone: "error" });
       }}
     >
@@ -52,6 +69,7 @@ export function ConfigDetailView({
 }) {
   const detail = useResource(`detail:${kind}:${id}:${instance || ""}`, () => api.configDetail(kind, id, instance));
   const [fileIndex, setFileIndex] = useState(0);
+  const paths = usePathDisplay();
 
   if (detail.status === "error") {
     const missing = detail.error instanceof ApiError && detail.error.status === 404;
@@ -69,7 +87,7 @@ export function ConfigDetailView({
     <div className="config-detail">
       <section>
         {rowsTitle ? <h3>{rowsTitle}</h3> : null}
-        <KvTable rows={rows.map((row) => ({ label: row.label, value: row.value }))} label={rowsTitle} />
+        <KvTable rows={rows.map((row) => ({ label: row.label, value: paths.text(row.value) }))} label={rowsTitle} />
       </section>
       {file ? (
         <section>
@@ -85,13 +103,13 @@ export function ConfigDetailView({
                   className={item === file ? "on" : ""}
                   onClick={() => setFileIndex(index)}
                 >
-                  {item.label || item.path}
+                  {item.label ? paths.text(item.label) : paths.path(item.path)}
                 </button>
               ))}
             </div>
           ) : null}
           <div className="code-meta">
-            <code>{file.path}</code>
+            <code>{paths.path(file.path)}</code>
             <span>{languageLabel(file.language, file.path)} · 只读</span>
           </div>
           <CodeView text={file.text} language={file.language} path={file.path} truncated={file.truncated} />

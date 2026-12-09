@@ -1,3 +1,4 @@
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildMenuTemplate } from "./app-menu.mjs";
@@ -360,12 +361,15 @@ function installAppUpdateHandlers() {
 function installIpcHandlers() {
   installAppUpdateHandlers();
 
-  ipcMain.handle("desktop:get-runtime-info", () => ({
+  // `home` only for our own window on Windows, where the window shows "~/…" paths in full
+  // (C:\Users\name\…). The local service never puts the home path in a response.
+  ipcMain.handle("desktop:get-runtime-info", (event, ...args) => ({
     platform: process.platform,
     arch: process.arch,
     packaged: app.isPackaged,
     version: app.getVersion(),
     apiBase: getManagerUrl(),
+    home: process.platform === "win32" && ownWindowRequestAllowed(event, args) ? os.homedir() : null,
   }));
 
   ipcMain.handle("desktop:open-external", async (_event, rawUrl) => {

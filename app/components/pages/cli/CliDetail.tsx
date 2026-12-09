@@ -5,6 +5,7 @@ import { useData } from "../../providers/DataProvider";
 import { AgentAvatar } from "../../ui/Avatar";
 import { ItemText } from "../../ui/Item";
 import { CliFixCard } from "./CliFixCard";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 export function Why() {
   return (
@@ -31,6 +32,7 @@ export function Why() {
 /** One row per Agent, one aligned column per check; the full sentence is in each cell's tooltip. */
 function AgentChecksTable({ tool }: { tool: CliTool }) {
   const { agentName } = useData();
+  const paths = usePathDisplay();
   const rows = tool.agents.map((row) => ({ row, checks: agentChecks(row, tool.latest) }));
   const columns = CHECK_COLUMNS.filter((column) => rows.some((item) => item.checks.some((check) => check.key === column.key)));
   const name = (row: CliTool["agents"][number]) => (agentName(row.agentId) === row.agentId && row.agentName ? row.agentName : agentName(row.agentId));
@@ -58,7 +60,7 @@ function AgentChecksTable({ tool }: { tool: CliTool }) {
                     <AgentAvatar id={row.agentId} size="sm" />
                     <ItemText
                       title={name(row)}
-                      meta={row.resolves ? row.resolves.path : row.status === "unknown" ? row.note || "还无法判断" : `PATH 来自 ${row.pathSource || "未知来源"}`}
+                      meta={row.resolves ? paths.path(row.resolves.path) : row.status === "unknown" ? paths.text(row.note || "还无法判断") : `PATH 来自 ${paths.text(row.pathSource || "未知来源")}`}
                       titleText={name(row)}
                       mono={Boolean(row.resolves)}
                     />
@@ -69,7 +71,7 @@ function AgentChecksTable({ tool }: { tool: CliTool }) {
                   return (
                     <td key={column.key}>
                       {check ? (
-                        <span className={`cstate ${check.state}`} title={`${check.label}：${check.detail}`}>
+                        <span className={`cstate ${check.state}`} title={`${check.label}：${paths.text(check.detail)}`}>
                           <i aria-hidden="true" />
                           {check.short}
                         </span>
@@ -90,6 +92,7 @@ function AgentChecksTable({ tool }: { tool: CliTool }) {
 
 /** The per-Agent table, the copies on this Mac and the fixes (the old lark-cli card). */
 export function CliDeepDetail({ tool }: { tool: CliTool }) {
+  const paths = usePathDisplay();
   const skewed = tool.binaries.filter((binary) => tool.latest && binary.version && binary.version !== tool.latest);
   return (
     <div className="cli-deep">
@@ -109,7 +112,7 @@ export function CliDeepDetail({ tool }: { tool: CliTool }) {
           <div className="copies">
             {tool.binaries.map((binary) => (
               <div key={binary.path}>
-                <code title={binary.target || binary.path}>{binary.path}</code>
+                <code title={paths.path(binary.target || binary.path)}>{paths.path(binary.path)}</code>
                 <em>{BINARY_KIND_LABELS[binary.kind] || binary.kind}{binary.via === "nvm" ? " · nvm" : ""}</em>
                 <em>{binary.version || "版本未知"}</em>
               </div>

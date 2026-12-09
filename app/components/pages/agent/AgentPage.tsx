@@ -17,6 +17,7 @@ import { AgentOverview } from "./AgentOverview";
 import { AgentTools } from "./AgentTools";
 import { AgentUsage } from "./AgentUsage";
 import type { UsageSection } from "./AgentUsageSections";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 type Tab = "overview" | "files" | "tools" | "usage";
 
@@ -36,6 +37,7 @@ const AGENT_NOTES: Record<string, string> = {
 
 export function AgentPage({ agentId }: { agentId: string }) {
   const { agentsById, scan, primary, config, updateConfig, savingConfig, agentName, activityById, usage } = useData();
+  const paths = usePathDisplay();
   const { go } = useNav();
   const toast = useToast();
   const [tab, setTab] = useState<Tab>("overview");
@@ -132,7 +134,7 @@ export function AgentPage({ agentId }: { agentId: string }) {
       <div className="scroll" ref={scrollRef}>
         {agent.isNew ? <NewAgentBanner agent={agent} /> : null}
         {AGENT_NOTES[agent.id] || agent.refuseInstall ? (
-          <p className="safe-note info">{agent.refuseInstall || AGENT_NOTES[agent.id]}</p>
+          <p className="safe-note info">{paths.text(agent.refuseInstall || AGENT_NOTES[agent.id])}</p>
         ) : null}
         <Tabs tabs={TABS} value={tab} onChange={setTab} label={`${agent.name} 详情`} idBase={`agent-${agent.id}`} />
         <div role="tabpanel" aria-labelledby={`agent-${agent.id}-tab-${tab}`} className="agent-panel">

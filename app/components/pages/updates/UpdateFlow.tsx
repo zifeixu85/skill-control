@@ -10,6 +10,7 @@ import { CHOICE_TEXT, type ApplyResult, type ConflictChoice, type UpdatePlan, ty
 import { CopyPathButton } from "../../files/ConfigDetailView";
 import { PlanView, ResultView } from "./UpdateViews";
 import { RunningProgress } from "../../ui/RunningProgress";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 function Intro({ unit, onStart }: { unit: UpdateUnit; onStart: () => void }) {
   const canPlan = unit.action.kind !== "none";
@@ -41,6 +42,7 @@ function Intro({ unit, onStart }: { unit: UpdateUnit; onStart: () => void }) {
 const confirmable = (plan: UpdatePlan) => (plan.kind === "plan" && plan.action !== "none" ? plan.planId : null);
 
 function UpdateReview({ unit, onCancel }: { unit: UpdateUnit; onCancel: () => void }) {
+  const paths = usePathDisplay();
   const undoToast = useUndoToast();
   const [choice, setChoice] = useState<ConflictChoice | undefined>(undefined);
   const flow = usePlanApply<UpdatePlan, ApplyResult>({
@@ -88,7 +90,7 @@ function UpdateReview({ unit, onCancel }: { unit: UpdateUnit; onCancel: () => vo
         {plan?.kind === "choice" ? (
           <>
             <b>先决定怎么处理本地修改</b>
-            <p>{plan.message || "你在本地改过这个技能。"}</p>
+            <p>{paths.text(plan.message || "你在本地改过这个技能。")}</p>
             <div className="choices">
               {plan.choices.map((item) => (
                 <button key={item} type="button" className="choice" disabled={flow.planning} onClick={() => setChoice(item)}>
@@ -102,18 +104,18 @@ function UpdateReview({ unit, onCancel }: { unit: UpdateUnit; onCancel: () => vo
         {plan?.kind === "guide" ? (
           <>
             <b>需要在来源产品里更新</b>
-            <p>{plan.instructions || "请在安装它的产品里更新。"}</p>
+            <p>{paths.text(plan.instructions || "请在安装它的产品里更新。")}</p>
             {plan.command ? (
               <div className="command-copy">
                 <code className="command">{plan.command}</code>
-                <CopyPathButton path={plan.command} label="复制命令" />
+                <CopyPathButton path={plan.command} label="复制命令" verbatim />
               </div>
             ) : null}
           </>
         ) : null}
         {plan?.kind === "incomplete" ? (
           <p className="form-error" role="alert">
-            {plan.message}
+            {paths.text(plan.message)}
           </p>
         ) : null}
         {plan?.kind === "plan" ? (

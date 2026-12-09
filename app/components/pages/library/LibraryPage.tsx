@@ -17,6 +17,7 @@ import { LibraryStatus } from "./LibraryStatus";
 import { TrashList } from "./TrashList";
 import { useNav } from "../../providers/NavProvider";
 import type { PlanRequest } from "./PlanReview";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 export const LIBRARY_KEY = "library";
 
@@ -28,6 +29,7 @@ const NO_ENTRIES: LibraryEntry[] = [];
 export function LibraryPage() {
   const library = useResource(LIBRARY_KEY, () => api.library());
   const { primary: appPrimary, agentName } = useData();
+  const paths = usePathDisplay();
   const scrollRef = useScrollMemory<HTMLDivElement>("library");
   const { setLibraryRequest } = useNav();
   const review = () => setLibraryRequest(BATCH);
@@ -55,7 +57,7 @@ export function LibraryPage() {
     <section className="page" aria-labelledby="page-title">
       <TopBar
         title={<span id="page-title">技能库</span>}
-        sub="技能库 = ~/.agents/skills。技能只存这一份：有的 Agent 会自动读取技能库，有的需要逐个接入或加一次额外目录"
+        sub={paths.text("技能库 = ~/.agents/skills。技能只存这一份：有的 Agent 会自动读取技能库，有的需要逐个接入或加一次额外目录")}
       >
         <button type="button" className="btn primary" disabled={!data} onClick={review}>
           一键整理
@@ -63,7 +65,7 @@ export function LibraryPage() {
       </TopBar>
       <div className="scroll" ref={scrollRef}>
         {isUnsupported(library.error) ? (
-          <EmptyState title="本地服务还没有提供技能库">更新 Skill Control 后可以把各 Agent 的技能整理到 ~/.agents/skills。</EmptyState>
+          <EmptyState title="本地服务还没有提供技能库">更新 Skill Control 后可以把各 Agent 的技能整理到 {paths.path("~/.agents/skills")}。</EmptyState>
         ) : library.status === "error" && !data ? (
           <EmptyState tone="error" title="读取技能库失败">
             {errorMessage(library.error)}
@@ -73,8 +75,8 @@ export function LibraryPage() {
         ) : (
           <>
             <div className="lib-root">
-              <code>{data.root}</code>
-              {data.realRoot && data.realRoot !== data.root ? <span>实际位置 {data.realRoot}</span> : null}
+              <code>{paths.path(data.root)}</code>
+              {data.realRoot && data.realRoot !== data.root ? <span>实际位置 {paths.path(data.realRoot)}</span> : null}
               {data.owner ? (
                 <span>
                   {data.owner.manager ? `由 ${data.owner.manager} 管理` : "是一个链接"}
@@ -101,10 +103,10 @@ export function LibraryPage() {
                       <WarnIcon />
                     </span>
                     <ItemText
-                      title={gap.title}
+                      title={paths.text(gap.title)}
                       meta={`${gap.names.slice(0, 8).join("、")}${gap.names.length > 8 ? ` 等 ${gap.names.length} 个` : ""}`}
                       mono
-                      desc={gap.detail || null}
+                      desc={gap.detail ? paths.text(gap.detail) : null}
                       lines={2}
                     />
                     <div className="it-acts">
@@ -122,10 +124,10 @@ export function LibraryPage() {
                       {issue.severity === "info" ? <InfoIcon /> : <WarnIcon />}
                     </span>
                     <ItemText
-                      title={issue.title}
+                      title={paths.text(issue.title)}
                       meta={issue.names.length ? `${issue.names.slice(0, 8).join("、")}${issue.names.length > 8 ? ` 等 ${issue.names.length} 个` : ""}` : null}
                       mono
-                      desc={issue.detail || null}
+                      desc={issue.detail ? paths.text(issue.detail) : null}
                       lines={2}
                     />
                     <div className="it-acts">

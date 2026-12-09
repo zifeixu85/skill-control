@@ -12,12 +12,14 @@ import { useNav } from "../../providers/NavProvider";
 import { useToast } from "../../providers/ToastProvider";
 import { Switch } from "../../ui/basics";
 import { ExternalLink } from "../../ui/ExternalLink";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 export const DATA_DIR = "~/.agent-skill-manager";
 
 /** 设置 → 数据与隐私: what is read and kept, 自动检查更新, and where the data lives. */
 export function PrivacySection() {
   const { config, updateConfig, savingConfig } = useData();
+  const paths = usePathDisplay();
   const { go } = useNav();
   const toast = useToast();
   const revealLabel = useRevealLabel();
@@ -43,13 +45,13 @@ export function PrivacySection() {
       const result = await api.revealDataDir();
       // Tests and sandboxes don't open windows: say where it is instead.
       if (result.opened === false) {
-        const copied = await copyText(result.path || DATA_DIR);
-        toast.show(copied ? `已复制路径 ${result.path || DATA_DIR}` : `数据目录在 ${result.path || DATA_DIR}`);
+        const copied = await copyText(paths.path(result.path || DATA_DIR));
+        toast.show(copied ? `已复制路径 ${paths.path(result.path || DATA_DIR)}` : `数据目录在 ${paths.path(result.path || DATA_DIR)}`);
       }
     } catch (error) {
       // Older services can't open it: copy the path instead, so it's still one step away.
-      const copied = await copyText(DATA_DIR);
-      toast.show(copied ? `${errorMessage(error, "打不开这个文件夹。")} 已复制路径 ${DATA_DIR}` : COPY_FAILED, copied ? {} : { tone: "error" });
+      const copied = await copyText(paths.path(DATA_DIR));
+      toast.show(copied ? `${errorMessage(error, "打不开这个文件夹。")} 已复制路径 ${paths.path(DATA_DIR)}` : COPY_FAILED, copied ? {} : { tone: "error" });
     } finally {
       setRevealing(false);
     }
@@ -83,7 +85,7 @@ export function PrivacySection() {
         <div className="set-row-text">
           <b>数据目录</b>
           <span>
-            <code>{DATA_DIR}</code>：设置、历史、替换前的备份（backups）和移除的技能（trash）。删除它会丢掉这些，技能库 ~/.agents/skills 不在里面。
+            <code>{paths.path(DATA_DIR)}</code>：设置、历史、替换前的备份（backups）和移除的技能（trash）。删除它会丢掉这些，技能库 {paths.path("~/.agents/skills")} 不在里面。
           </span>
         </div>
         <button type="button" className="btn sm" disabled={revealing} onClick={() => void reveal()}>

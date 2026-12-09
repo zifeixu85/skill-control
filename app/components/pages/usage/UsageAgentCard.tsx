@@ -13,6 +13,7 @@ import { AgentAvatar } from "../../ui/Avatar";
 import { Segmented } from "../../ui/basics";
 import { InfoPopover } from "../../ui/InfoPopover";
 import { CacheHint } from "./TotalsStrip";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 export type Metric = "sessions" | "tokens" | "cost";
 
@@ -63,6 +64,7 @@ export function SourceInfo({ sources, name }: { sources: UsageSource[]; name: st
 }
 
 export function UsageAgentCard({ usage, days, endDate }: { usage: UsageAgent; days: number | null; endDate: string }) {
+  const paths = usePathDisplay();
   const { agentName } = useData();
   const hasTokens = Boolean(usage.tokens?.total) || usage.series.some((point) => point.tokens > 0);
   const hasCost = usage.series.some((point) => point.costUsd > 0);
@@ -122,9 +124,9 @@ export function UsageAgentCard({ usage, days, endDate }: { usage: UsageAgent; da
       {usage.notes.length ? (
         <ul className="usage-notes" aria-label={`${name} 数据说明`}>
           {usage.notes.map((note) => (
-            <li key={note} title={note}>
+            <li key={note} title={paths.text(note)}>
               <InfoIcon aria-hidden="true" />
-              <span className="clamp-2">{note}</span>
+              <span className="clamp-2">{paths.text(note)}</span>
             </li>
           ))}
         </ul>

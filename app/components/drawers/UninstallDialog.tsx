@@ -8,6 +8,7 @@ import { joinNames } from "../../lib/format";
 import type { UninstallPlan } from "../../lib/history";
 import { useData } from "../providers/DataProvider";
 import { ConfirmSheet } from "./ConfirmSheet";
+import { usePathDisplay } from "../../hooks/usePathDisplay";
 
 /** 从这个 Agent 移除: link vs real directory, who else is affected, then confirm. */
 export function UninstallDialog({
@@ -23,6 +24,7 @@ export function UninstallDialog({
 }) {
   const { agentName } = useData();
   const undoToast = useUndoToast();
+  const paths = usePathDisplay();
   const flow = usePlanApply<UninstallPlan, unknown>({
     requestKey: `${skillId}\n${agentId}`,
     makePlan: () => api.planUninstall(skillId, agentId),
@@ -58,18 +60,18 @@ export function UninstallDialog({
           <p>
             {plan.kind === "link"
               ? "这是一个链接，只删除链接本身，原来的技能目录不受影响。"
-              : "这是一个实体目录，会整体移到 ~/.agent-skill-manager/trash。"}
+              : paths.text("这是一个实体目录，会整体移到 ~/.agent-skill-manager/trash。")}
           </p>
           {plan.steps.map((step, index) => (
             <div className="plan-action" key={`${step.type}-${step.path}-${index}`}>
               <div className="plan-line">
                 <span className="tag warn">{step.type === "unlink" ? "删除链接" : "移到回收站"}</span>
-                <code>{step.path}</code>
+                <code>{paths.path(step.path)}</code>
               </div>
-              {step.description ? <p>{step.description}</p> : null}
+              {step.description ? <p>{paths.text(step.description)}</p> : null}
               {step.to ? (
                 <p className="muted">
-                  移到 <code>{step.to}</code>
+                  移到 <code>{paths.path(step.to)}</code>
                 </p>
               ) : null}
             </div>

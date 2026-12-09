@@ -7,12 +7,14 @@ import { historyTitle } from "../../../lib/history";
 import { useData } from "../../providers/DataProvider";
 import { useNav } from "../../providers/NavProvider";
 import { ItemText } from "../../ui/Item";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 /** Every recorded write, newest first, with 撤销 where the service can put things back. */
 export function HistoryList() {
   const history = useResource("history", () => api.history(100));
   const { scan, agentName } = useData();
   const { setRestoreHistoryId } = useNav();
+  const paths = usePathDisplay();
 
   if (isUnsupported(history.error)) {
     // Older service: show the plain install log from the scan.
@@ -62,7 +64,7 @@ export function HistoryList() {
                 {entry.units.length > 3 ? ` 等 ${entry.units.length} 项` : ""}
               </div>
             ) : null}
-            {!entry.restorable && entry.reason ? <div className="it-desc">{entry.reason}</div> : null}
+            {!entry.restorable && entry.reason ? <div className="it-desc">{paths.text(entry.reason)}</div> : null}
           </div>
           <div className="metric">{formatDateTime(entry.at)}</div>
           <div className="it-acts">

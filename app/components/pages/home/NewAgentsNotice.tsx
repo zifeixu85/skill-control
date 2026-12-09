@@ -24,6 +24,7 @@ import { useNav } from "../../providers/NavProvider";
 import { useToast } from "../../providers/ToastProvider";
 import { CloseIcon } from "../../icons";
 import { AgentAvatar, LetterLogo } from "../../ui/Avatar";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 export const DISCOVER_KEY = "agents:discover";
 
@@ -83,6 +84,7 @@ function NewAgentRow({ agent, busy, run }: { agent: ScanAgent; busy: boolean; ru
 }
 
 function CandidateRow({ candidate, busy, run }: { candidate: DiscoveryCandidate; busy: boolean; run: (label: string, task: () => Promise<unknown>) => void }) {
+  const paths = usePathDisplay();
   const { config, updateConfig } = useData();
   const add = () =>
     run(`已添加自定义 Agent：${candidate.guessName}`, async () => {
@@ -105,10 +107,10 @@ function CandidateRow({ candidate, busy, run }: { candidate: DiscoveryCandidate;
           {candidate.guessName}
           <span className="tag mute">未知 Agent</span>
         </div>
-        <div className="it-meta mono clamp-1" title={candidate.path}>
-          {candidate.path} · {candidate.skillCount} 个技能
+        <div className="it-meta mono clamp-1" title={paths.path(candidate.path)}>
+          {paths.path(candidate.path)} · {candidate.skillCount} 个技能
         </div>
-        {candidate.reason && !candidate.reason.includes(candidate.path) ? <div className="it-desc clamp-2">{candidate.reason}</div> : null}
+        {candidate.reason && !candidate.reason.includes(candidate.path) ? <div className="it-desc clamp-2">{paths.text(candidate.reason)}</div> : null}
       </div>
       <div className="it-acts">
         <button type="button" className="btn sm" disabled={busy} title="把这个文件夹当作一个 Agent 读取它的技能，写入设置" onClick={add}>

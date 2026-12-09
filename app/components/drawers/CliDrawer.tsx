@@ -12,11 +12,13 @@ import { KvTable } from "../ui/basics";
 import { CliDeepDetail } from "../pages/cli/CliDetail";
 import { CLI_KEY, loadCliTools, ownerText } from "../pages/cli/CliTools";
 import { Drawer } from "./Drawer";
+import { usePathDisplay } from "../../hooks/usePathDisplay";
 
 /** One command-line tool: where it is, who installed it, which skills use it and, for deep tools, per-Agent checks and fixes. */
 export function CliDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const tools = useResource(CLI_KEY, loadCliTools);
   const { views, agentName } = useData();
+  const paths = usePathDisplay();
   const { go } = useNav();
   const now = useNow();
   const tool = tools.data?.tools.find((item) => item.id === id);
@@ -31,10 +33,10 @@ export function CliDrawer({ id, onClose }: { id: string; onClose: () => void }) 
           <h3>概况</h3>
           <KvTable
             rows={[
-              { label: "位置", value: tool.path ? <code>{tool.path}</code> : "" },
-              { label: "指向", value: tool.target ? <code>{tool.target}</code> : "" },
+              { label: "位置", value: tool.path ? <code>{paths.path(tool.path)}</code> : "" },
+              { label: "指向", value: tool.target ? <code>{paths.path(tool.target)}</code> : "" },
               { label: "其他入口", value: tool.links.length ? tool.links.join("、") : "" },
-              { label: "找到的位置", value: tool.sourceLabel || "" },
+              { label: "找到的位置", value: paths.text(tool.sourceLabel || "") },
               { label: "来源", value: owner || "" },
               { label: "大小", value: tool.size ? formatBytes(tool.size) : "" },
               { label: "安装 / 修改", value: tool.mtime ? `${formatDateTime(tool.mtime)}${now ? `（${formatRelative(tool.mtime, now)}）` : ""}` : "" },

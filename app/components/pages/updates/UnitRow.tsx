@@ -14,6 +14,7 @@ import { useData } from "../../providers/DataProvider";
 import { useNav } from "../../providers/NavProvider";
 import { AgentAvatar } from "../../ui/Avatar";
 import { ItemText, TagStack } from "../../ui/Item";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 export function StatusTag({ unit }: { unit: UpdateUnit }) {
   const tone = STATUS_TONES[unit.status];
@@ -74,6 +75,7 @@ function unitChips(unit: UpdateUnit, share: string | null): ChipSpec[] {
 
 /** One update unit: title / source · versions / explanation | tags | where + checked | action. */
 export function UnitRow({ unit }: { unit: UpdateUnit }) {
+  const paths = usePathDisplay();
   const { agentName } = useData();
   const { openDrawer } = useNav();
   const now = useNow();
@@ -113,12 +115,12 @@ export function UnitRow({ unit }: { unit: UpdateUnit }) {
             <VersionLine unit={unit} />
           </>
         }
-        desc={unit.error ? <span className="danger-text">{unit.error.message}</span> : unit.reason || null}
+        desc={unit.error ? <span className="danger-text">{paths.text(unit.error.message)}</span> : unit.reason ? paths.text(unit.reason) : null}
       />
       <div className="urow-tags">
         <TagStack chips={unitChips(unit, share)} />
       </div>
-      <div className="urow-where metric" title={unit.instances.map((instance) => `${agentName(instance.agentId)}：${instance.path}`).join("\n")}>
+      <div className="urow-where metric" title={unit.instances.map((instance) => `${agentName(instance.agentId)}：${paths.path(instance.path)}`).join("\n")}>
         <span className="urow-agents">
           {agents.slice(0, 4).map((agentId) => (
             <AgentAvatar key={agentId} id={agentId} size="xs" />

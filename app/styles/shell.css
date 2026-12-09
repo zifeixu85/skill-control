@@ -312,6 +312,13 @@
   overflow: hidden;
 }
 
+/* Windows draws classic scrollbars: wide, with arrows and a grey track. Keep them thin and
+   trackless, close to the overlay scrollbars on macOS (scrollbar-width is not inherited). */
+:root[data-platform="windows"] * {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink-3) 45%, transparent) transparent;
+}
+
 .page {
   /* Content is at most --page-max wide and centred; the scrollbar stays at the window edge. */
   --gutter: 28px;

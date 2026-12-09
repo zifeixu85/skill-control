@@ -17,6 +17,7 @@ import { VersionActions } from "./VersionActions";
 import { useReveal } from "./SkillActions";
 import { SkillSource } from "./SkillSource";
 import { SkillUsage } from "./SkillUsage";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 function whereText(view: SkillView, slot: SlotState, now: number): string {
   if (slot.kind !== "installed") return slot.reason || "没有安装";
@@ -52,6 +53,7 @@ function WhereRow({
   onUninstall: () => void;
 }) {
   const { agentName } = useData();
+  const paths = usePathDisplay();
   const now = useNow();
   const name = agentName(slot.agentId);
   const off = slot.kind === "missing" || slot.kind === "refused";
@@ -60,15 +62,15 @@ function WhereRow({
       <AgentAvatar id={slot.agentId} size="md" />
       <div>
         <b>{name}</b>
-        <span title={whereText(view, slot, now)}>{whereText(view, slot, now)}</span>
+        <span title={paths.text(whereText(view, slot, now))}>{paths.text(whereText(view, slot, now))}</span>
       </div>
       {slot.kind === "readonly" || slot.kind === "plugin" ? (
-        <span className="tag info" title={slot.reason || undefined}>
+        <span className="tag info" title={slot.reason ? paths.text(slot.reason) : undefined}>
           <LockIcon className="tag-icon" />
           只读
         </span>
       ) : slot.kind === "refused" ? (
-        <span className="tag mute" title={slot.reason || undefined}>
+        <span className="tag mute" title={slot.reason ? paths.text(slot.reason) : undefined}>
           不能安装
         </span>
       ) : (
@@ -97,6 +99,7 @@ export function SkillOverview({
   const { go } = useNav();
   const now = useNow();
   const reveal = useReveal();
+  const paths = usePathDisplay();
   const revealLabel = useRevealLabel();
   const [removing, setRemoving] = useState<string | null>(null);
   // 安装到… without a specific Agent: the dialog starts at 所有常用 Agent（推荐）.
@@ -139,7 +142,7 @@ export function SkillOverview({
           <div className="copies">
             {copies.map((group) => (
               <div key={group.key}>
-                <code title={group.path}>{group.path}</code>
+                <code title={paths.path(group.path)}>{paths.path(group.path)}</code>
                 <em>
                   {copyOwner(group, agentName)}
                   {group.readOnly ? " · 只读" : ""}
@@ -148,7 +151,7 @@ export function SkillOverview({
                 <button
                   type="button"
                   className="icon-btn"
-                  aria-label={`${revealLabel} ${group.path}`}
+                  aria-label={`${revealLabel} ${paths.path(group.path)}`}
                   title={revealLabel}
                   onClick={() => reveal(group.instances[0].id)}
                 >
@@ -157,7 +160,7 @@ export function SkillOverview({
               </div>
             ))}
           </div>
-          {lockedNote ? <p className="footnote">{lockedNote}</p> : null}
+          {lockedNote ? <p className="footnote">{paths.text(lockedNote)}</p> : null}
           {view.multi ? <p className="footnote">同一个 Agent 里有多份时，建议保留最新的一份，其余移到备份。</p> : null}
           {view.differs && view.skill.newest ? (
             <p className="footnote">

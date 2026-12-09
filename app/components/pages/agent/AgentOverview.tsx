@@ -12,6 +12,7 @@ import { ExpertCard } from "../ExpertsPage";
 import { PluginCard } from "../PluginsPage";
 import { AgentSummaryCards } from "./AgentSummaryCards";
 import type { UsageSection } from "./AgentUsageSections";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 const PROFILE_TITLES: Record<string, string> = {
   hermes: "Profile",
@@ -30,6 +31,7 @@ function rootNote(root: AgentRoot): string {
 
 function SkillFolders({ agent }: { agent: ScanAgent }) {
   const { config, updateConfig, primary, savingConfig } = useData();
+  const paths = usePathDisplay();
   const toast = useToast();
   const [saving, setSaving] = useState(false);
   const scanned = agent.visible || primary.includes(agent.id);
@@ -51,7 +53,7 @@ function SkillFolders({ agent }: { agent: ScanAgent }) {
       <p>
         {agent.installRoot ? (
           <>
-            新技能会装到 <code>{agent.installRoot}</code>
+            新技能会装到 <code>{paths.path(agent.installRoot)}</code>
             {agent.copyOnly ? "，只支持复制" : ""}。
           </>
         ) : (
@@ -66,11 +68,11 @@ function SkillFolders({ agent }: { agent: ScanAgent }) {
         {agent.roots.length ? (
           agent.roots.map((root) => (
             <div key={root.path}>
-              <code title={root.path}>
-                {root.path}
-                {root.realPath && root.realPath !== root.path ? ` → ${root.realPath}` : ""}
+              <code title={paths.path(root.path)}>
+                {paths.path(root.path)}
+                {root.realPath && root.realPath !== root.path ? ` → ${paths.path(root.realPath)}` : ""}
               </code>
-              <em>{rootNote(root)}</em>
+              <em>{paths.text(rootNote(root))}</em>
               <em>{root.available ? `${root.skillCount} 个` : "不存在"}</em>
             </div>
           ))

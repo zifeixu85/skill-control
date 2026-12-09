@@ -4,6 +4,7 @@ import { activityLine, detectedHint, MAX_PRIMARY_AGENTS, noSkillsYet, pickableAg
 import type { ScanAgent } from "../../lib/types";
 import { useData } from "../providers/DataProvider";
 import { AgentAvatar } from "../ui/Avatar";
+import { usePathDisplay } from "../../hooks/usePathDisplay";
 
 /** Agents worth offering as "常用": every installed one, busiest first (see lib/agents). */
 export function candidateAgents(agents: ScanAgent[], weight: (id: string) => number): ScanAgent[] {
@@ -24,6 +25,7 @@ export function AgentPicker({
   disabled?: boolean;
 }) {
   const { agents, activityById, scan, usage } = useData();
+  const paths = usePathDisplay();
   const suggested = new Set(scan.data?.suggestedPrimaryAgentIds || []);
   const list = candidateAgents(agents, (id) => activityById.get(id)?.weight30d || 0);
   const toggle = (id: string, checked: boolean) => {
@@ -55,7 +57,7 @@ export function AgentPicker({
           <label
             key={agent.id}
             className={on ? "on" : ""}
-            title={[agent.name, line, empty ? "还没有技能" : `${agent.skillCount} 个技能`, detectedHint(agent.detectedBy, 4)].filter(Boolean).join(" · ")}
+            title={[agent.name, line, empty ? "还没有技能" : `${agent.skillCount} 个技能`, paths.text(detectedHint(agent.detectedBy, 4))].filter(Boolean).join(" · ")}
           >
             <AgentAvatar id={agent.id} size="md" />
             <span className="pick-text">
@@ -65,7 +67,7 @@ export function AgentPicker({
                 {empty ? <span className="tag mute pick-chip">还没有技能</span> : null}
               </span>
               <span className="pick-line">{line}</span>
-              <span className="pick-line">{empty ? detectedHint(agent.detectedBy) || "还没有技能，也可以先选上" : `${agent.skillCount} 个技能`}</span>
+              <span className="pick-line">{empty ? paths.text(detectedHint(agent.detectedBy)) || "还没有技能，也可以先选上" : `${agent.skillCount} 个技能`}</span>
             </span>
             <span className="pick-check">
               <input

@@ -8,6 +8,7 @@ import { api } from "../../../lib/api";
 import type { CliApplyResult, CliFix, CliPlan } from "../../../lib/cli-tools";
 import { useData } from "../../providers/DataProvider";
 import { DiffView } from "../library/StepList";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 /** Plan → per-file diff → confirm for one self-applied CLI fix. */
 export function CliFixReview({
@@ -22,6 +23,7 @@ export function CliFixReview({
   onDone: (result: CliApplyResult) => void;
 }) {
   const { agentName } = useData();
+  const paths = usePathDisplay();
   const undoToast = useUndoToast();
   const flow = usePlanApply<CliPlan, CliApplyResult>({
     requestKey: `${toolId}\n${fix.id}`,
@@ -49,35 +51,35 @@ export function CliFixReview({
     <div className="plan-list" aria-busy={flow.planning || flow.applying}>
       {flow.expired || flow.notice ? (
         <p className="inline-note" role="status">
-          {flow.expired ? "计划已过期（10 分钟），请重新生成。" : flow.notice}
+          {flow.expired ? "计划已过期（10 分钟），请重新生成。" : paths.text(flow.notice || "")}
         </p>
       ) : null}
       {flow.planning && !plan ? <p className="muted">正在生成计划…</p> : null}
-      {plan && plan.kind !== "self" ? <p>{plan.message || plan.instructions || "这项修复现在不需要做。"}</p> : null}
+      {plan && plan.kind !== "self" ? <p>{paths.text(plan.message || plan.instructions || "这项修复现在不需要做。")}</p> : null}
       {plan?.kind === "self" ? (
         <div className={flow.planning ? "stale" : ""}>
           {plan.steps.map((step, index) => (
             <div key={`${step.path}-${index}`} className="plan-action">
               <div className="plan-line">
                 <span className="tag warn">改写</span>
-                <code>{step.path}</code>
+                <code>{paths.path(step.path)}</code>
               </div>
               {step.diff ? <DiffView diff={step.diff} /> : null}
               {step.backup ? (
                 <p className="muted">
-                  先备份到 <code>{step.backup}</code>
+                  先备份到 <code>{paths.path(step.backup)}</code>
                 </p>
               ) : null}
             </div>
           ))}
           {plan.notes.map((note, index) => (
             <p key={`note-${index}`} className="plan-warning">
-              {note}
+              {paths.text(note)}
             </p>
           ))}
           {plan.skipped.map((item, index) => (
             <p key={`skip-${item.agentId || ""}-${index}`} className="muted">
-              跳过{item.agentId || item.agentName ? ` ${name(item.agentId, item.agentName)}` : ""}：{item.reason}
+              跳过{item.agentId || item.agentName ? ` ${name(item.agentId, item.agentName)}` : ""}：{paths.text(item.reason)}
             </p>
           ))}
         </div>

@@ -14,8 +14,10 @@ import { FileIcon } from "../../icons";
 import { useNav } from "../../providers/NavProvider";
 import { CodeView, languageLabel, MaskNote } from "../../ui/CodeView";
 import { EmptyState, Loading } from "../../ui/basics";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 function AgentFileView({ file }: { file: AgentFileEntry }) {
+  const paths = usePathDisplay();
   const content = useResource(`agent-file:${file.id}`, () => api.agentFile(file.id));
   if (content.status === "error") return <EmptyState tone="error" title="读取文件失败">{errorMessage(content.error)}</EmptyState>;
   if (!content.data) return <Loading label="正在读取文件…" rows={6} />;
@@ -23,7 +25,7 @@ function AgentFileView({ file }: { file: AgentFileEntry }) {
   return (
     <div className="viewer">
       <div className="code-meta">
-        <code>{file.displayPath}</code>
+        <code>{paths.path(file.displayPath)}</code>
         <span>
           {formatBytes(file.size)} · {languageLabel(language, file.name)} · 只读
         </span>
@@ -46,6 +48,7 @@ function AgentFileView({ file }: { file: AgentFileEntry }) {
 }
 
 function FileList({ data, selected, onSelect }: { data: AgentFilesData; selected: string | null; onSelect: (id: string) => void }) {
+  const paths = usePathDisplay();
   const now = useNow();
   return (
     <div className="agent-file-list">
@@ -54,7 +57,7 @@ function FileList({ data, selected, onSelect }: { data: AgentFilesData; selected
           <h3>
             {group.label} <em>{group.files.length}</em>
           </h3>
-          {group.note ? <p className="muted small">{group.note}</p> : null}
+          {group.note ? <p className="muted small">{paths.text(group.note)}</p> : null}
           <ul>
             {group.files.map((file) => (
               <li key={file.id}>
@@ -63,7 +66,7 @@ function FileList({ data, selected, onSelect }: { data: AgentFilesData; selected
                   className={`afile ${selected === file.id ? "on" : ""}`}
                   aria-current={selected === file.id ? "true" : undefined}
                   onClick={() => onSelect(file.id)}
-                  title={file.displayPath}
+                  title={paths.path(file.displayPath)}
                 >
                   <FileIcon />
                   <span className="afile-name">{file.name}</span>

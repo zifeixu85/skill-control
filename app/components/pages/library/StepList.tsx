@@ -1,6 +1,7 @@
 "use client";
 
 import { STEP_TYPE_LABELS, type PlanStepItem } from "../../../lib/library";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 /** Unified-diff text with added/removed lines tinted; rendered as text only. */
 export function DiffView({ diff }: { diff: string }) {
@@ -19,29 +20,30 @@ export function DiffView({ diff }: { diff: string }) {
 }
 
 export function StepText({ step }: { step: PlanStepItem }) {
+  const paths = usePathDisplay();
   if (step.command) return <code className="command">{step.command}</code>;
   if (step.type === "link") {
     return (
       <span>
-        <code>{step.path}</code> → <code>{step.target}</code>
+        <code>{paths.path(step.path || "")}</code> → <code>{paths.path(step.target || "")}</code>
       </span>
     );
   }
   if (step.from && step.to) {
     return (
       <span>
-        <code>{step.from}</code> → <code>{step.to}</code>
+        <code>{paths.path(step.from)}</code> → <code>{paths.path(step.to)}</code>
       </span>
     );
   }
   if (step.path && step.to) {
     return (
       <span>
-        <code>{step.path}</code> → <code>{step.to}</code>
+        <code>{paths.path(step.path)}</code> → <code>{paths.path(step.to)}</code>
       </span>
     );
   }
-  return <code>{step.path || step.target || ""}</code>;
+  return <code>{paths.path(step.path || step.target || "")}</code>;
 }
 
 /** The exact steps a plan item will perform, in order. */

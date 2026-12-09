@@ -1,6 +1,7 @@
 "use client";
 
 import { RESTORE_STEP_LABELS, type RestoreUnit } from "../../lib/history";
+import { usePathDisplay } from "../../hooks/usePathDisplay";
 
 /** Per-unit undo choices: conflicts start unchecked with the reason; gone units can't be picked. */
 export function RestoreUnits({
@@ -12,6 +13,7 @@ export function RestoreUnits({
   disabled: boolean;
   onToggle: (id: string, on: boolean) => void;
 }) {
+  const paths = usePathDisplay();
   return (
     <div className="plan-list restore-units">
       {units.map((unit) => (
@@ -26,10 +28,10 @@ export function RestoreUnits({
             />
             <div>
               <b>{unit.title}</b>
-              {unit.unrestorable ? <span className="muted small">不能撤销：{unit.unrestorable}</span> : null}
+              {unit.unrestorable ? <span className="muted small">不能撤销：{paths.text(unit.unrestorable)}</span> : null}
               {!unit.unrestorable && unit.conflict ? (
                 <span className="warn-text small">
-                  {unit.conflict}
+                  {paths.text(unit.conflict)}
                   {unit.selected ? "仍会恢复，当前内容先备份。" : "默认不撤销，勾选后会覆盖（先备份当前内容）。"}
                 </span>
               ) : null}
@@ -40,8 +42,8 @@ export function RestoreUnits({
               {unit.steps.map((step, index) => (
                 <li key={`${step.type}-${step.path}-${index}`}>
                   <span className="tag mute">{RESTORE_STEP_LABELS[step.type] || step.type}</span>
-                  <code>{step.path}</code>
-                  {step.from ? <small className="muted">← {step.from}</small> : null}
+                  <code>{paths.path(step.path)}</code>
+                  {step.from ? <small className="muted">← {paths.path(step.from)}</small> : null}
                 </li>
               ))}
             </ol>

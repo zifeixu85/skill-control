@@ -10,12 +10,14 @@ import { FileBrowser, type FileSource } from "../files/FileBrowser";
 import { useNav } from "../providers/NavProvider";
 import { Modal } from "../ui/Modal";
 import { InstallScopeBody, InstallScopeFooter, useInstallScope } from "./InstallScope";
+import { usePathDisplay } from "../../hooks/usePathDisplay";
 
 const PACKAGE = /\.(skill|zip)$/i;
 
 /** Import a .skill / .zip package or a folder: read it → look inside → choose the scope → review → confirm. */
 export function ImportDialog({ onClose }: { onClose: () => void }) {
   const { go } = useNav();
+  const paths = usePathDisplay();
   const folderInput = useRef<HTMLInputElement>(null);
   // React has no prop for it: let this input pick a directory.
   useEffect(() => {
@@ -149,7 +151,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                 {choices.skills.map((choice) => (
                   <button key={choice.root} type="button" className="import-choice" disabled={busy} onClick={() => choices.pick(choice.root)}>
                     <b>{choice.name}</b>
-                    <code>{choice.root}</code>
+                    <code>{paths.path(choice.root)}</code>
                   </button>
                 ))}
               </div>
@@ -211,7 +213,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
             </small>
             {skill.ignoredCount ? (
               <small>
-                只导入了技能文件夹{skill.root ? ` ${skill.root}` : ""}，旁边的 {skill.ignoredCount} 个文件（比如仓库的 README）没有导入。
+                只导入了技能文件夹{skill.root ? ` ${paths.path(skill.root)}` : ""}，旁边的 {skill.ignoredCount} 个文件（比如仓库的 README）没有导入。
               </small>
             ) : null}
             {skill.skippedLinks?.length ? <small>有 {skill.skippedLinks.length} 个链接没有跟随。</small> : null}

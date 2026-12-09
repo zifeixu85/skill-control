@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ancestorPaths, type TreeNode } from "../../lib/file-tree";
 import { formatBytes } from "../../lib/format";
 import { ChevronIcon, FileIcon, FolderIcon, LinkIcon } from "../icons";
+import { usePathDisplay } from "../../hooks/usePathDisplay";
 
 function TreeLevel({
   nodes,
@@ -20,6 +21,7 @@ function TreeLevel({
   selected: string | null;
   onSelect: (path: string) => void;
 }) {
+  const paths = usePathDisplay();
   return (
     <ul className="tree-level" aria-label={depth ? undefined : "文件列表"}>
       {nodes.map((node) => {
@@ -34,7 +36,7 @@ function TreeLevel({
               className={`tree-item ${node.path === selected ? "on" : ""}`}
               style={{ paddingLeft: 8 + depth * 14 }}
               onClick={() => (isDirectory ? toggle(node.path) : onSelect(node.path))}
-              title={node.path}
+              title={paths.path(node.path)}
             >
               {isDirectory ? <ChevronIcon className={`chev ${expanded ? "open" : ""}`} /> : <span className="chev-space" />}
               {isDirectory ? <FolderIcon /> : node.type === "symlink" ? <LinkIcon /> : <FileIcon />}

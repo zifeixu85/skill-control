@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useElementWidth } from "../../../hooks/useElementWidth";
 import { useEscape } from "../../../hooks/useEscape";
+import { usePlatform } from "../../../hooks/usePlatform";
 import { useResource } from "../../../hooks/useResource";
 import { api } from "../../../lib/api";
 import { pausedByName } from "../../../lib/library";
@@ -65,6 +66,7 @@ export function SkillsPage() {
   const paused = useMemo(() => pausedByName(library.data), [library.data]);
   const nav = useNav();
   const toast = useToast();
+  const platform = usePlatform();
   const scrollRef = useScrollMemory<HTMLDivElement>(SCROLL_KEY);
   const [tab, setTab] = useState<InspectorTab>("overview");
   const [pending, setPending] = useState<{ skillId: string; agentId: string } | null>(null);
@@ -164,7 +166,7 @@ export function SkillsPage() {
               listChanged();
             }}
           />
-          <kbd aria-hidden="true">⌘K</kbd>
+          <kbd aria-hidden="true">{platform === "mac" ? "⌘K" : "Ctrl K"}</kbd>
         </label>
         <button type="button" className="btn" onClick={() => nav.setImportOpen(true)}>
           <PlusIcon />

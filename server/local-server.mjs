@@ -384,7 +384,7 @@ function compactHome(inputPath) {
   for (const home of [HOME_DIRECTORY, REAL_HOME_DIRECTORY]) {
     if (inputPath === home) return "~";
     if (inputPath.startsWith(`${home}${path.sep}`)) {
-      return `~/${inputPath.slice(home.length + 1)}`;
+      return `~/${inputPath.slice(home.length + 1).split(path.sep).join("/")}`;
     }
   }
   return inputPath;

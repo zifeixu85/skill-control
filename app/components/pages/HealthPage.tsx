@@ -18,6 +18,7 @@ import { connectorsTabStore } from "../../lib/connectors-tab";
 import { AgentAvatar } from "../ui/Avatar";
 import { EmptyState, Loading, SectionHeading, TopBar } from "../ui/basics";
 import { ACTION_NOTES, RemedyActions, RemedyAllBar, RemedyPanel } from "../ui/RemedyPanel";
+import { usePathDisplay } from "../../hooks/usePathDisplay";
 
 const TONE: Record<SeverityLevel, string> = { high: "danger", medium: "warn", low: "info", info: "mute" };
 
@@ -79,6 +80,7 @@ function FindingRow({ finding, opened }: { finding: HealthFinding; opened: boole
   const action = useFindingAction(finding);
   const [fixOpen, setFixOpen] = useState(false);
   const remedyId = useId();
+  const paths = usePathDisplay();
   return (
     <li className={`finding ${opened ? "opened" : ""}`} data-memory-id={finding.id}>
       <span className={`sev ${TONE[finding.severity]}`} role="img" aria-label={SEVERITY_LABELS[finding.severity]}>
@@ -86,10 +88,10 @@ function FindingRow({ finding, opened }: { finding: HealthFinding; opened: boole
       </span>
       {/* title / explanation / Agent + path / 建议 — each on its own line */}
       <div className="finding-main">
-        <div className="it-title" title={finding.title}>
-          {finding.title}
+        <div className="it-title" title={paths.text(finding.title)}>
+          {paths.text(finding.title)}
         </div>
-        {finding.detail ? <div className="it-desc l2">{finding.detail}</div> : null}
+        {finding.detail ? <div className="it-desc l2">{paths.text(finding.detail)}</div> : null}
         {finding.agentId || finding.path ? (
           <div className="finding-where">
             {finding.agentId ? (
@@ -98,10 +100,10 @@ function FindingRow({ finding, opened }: { finding: HealthFinding; opened: boole
                 {agentName(finding.agentId)}
               </span>
             ) : null}
-            {finding.path ? <code title={finding.path}>{finding.path}</code> : null}
+            {finding.path ? <code title={paths.path(finding.path)}>{paths.path(finding.path)}</code> : null}
           </div>
         ) : null}
-        {finding.fix ? <div className="finding-fix">建议：{finding.fix.label}</div> : null}
+        {finding.fix ? <div className="finding-fix">建议：{paths.text(finding.fix.label)}</div> : null}
       </div>
       <div className="finding-acts it-acts">
         {action ? (

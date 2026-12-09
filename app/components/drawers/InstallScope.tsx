@@ -20,6 +20,7 @@ import { useData } from "../providers/DataProvider";
 import { AgentAvatar } from "../ui/Avatar";
 import { Modal } from "../ui/Modal";
 import { RunningProgress } from "../ui/RunningProgress";
+import { usePathDisplay } from "../../hooks/usePathDisplay";
 
 /** What is being installed: a copy that is already on this Mac, or an imported package. */
 export type InstallSource = { kind: "instance"; view: SkillView } | { kind: "import"; skill: ImportedSkill };
@@ -152,6 +153,7 @@ function AgentChoice({ ctrl, agentId, name, copyOnly }: { ctrl: InstallScopeCont
 /** Library mode: the library row, one line per target Agent, choices, then every step. */
 function LibraryPlan({ plan, ctrl }: { plan: InstallPlan; ctrl: InstallScopeController }) {
   const { agentName } = useData();
+  const paths = usePathDisplay();
   const busy = ctrl.flow.planning || ctrl.flow.applying;
   const add = plan.items.find((item) => item.kind === "add" || item.kind === "already" || item.id.startsWith("replace:"));
   const replace = plan.items.find((item) => item.id.startsWith("replace:") && isConflict(item));
@@ -162,7 +164,7 @@ function LibraryPlan({ plan, ctrl }: { plan: InstallPlan; ctrl: InstallScopeCont
     : add.kind === "already"
       ? "技能库里已有内容相同的一份，直接用它"
       : add.kind === "add"
-        ? `放进 ${plan.libraryRoot}/${plan.skillName}`
+        ? paths.text(`放进 ${plan.libraryRoot}/${plan.skillName}`)
         : "技能库里已有不同内容的同名技能，选择用哪一份";
   return (
     <div className="install-plan">
@@ -203,6 +205,7 @@ function LibraryPlan({ plan, ctrl }: { plan: InstallPlan; ctrl: InstallScopeCont
 /** Per-Agent mode (各装一份, or one Agent only): a copy per Agent, as before. */
 function CopyPlan({ plan }: { plan: InstallPlan }) {
   const { agentName } = useData();
+  const paths = usePathDisplay();
   return (
     <div className="plan-list">
       {plan.actions.map((action) => (
@@ -216,7 +219,7 @@ function CopyPlan({ plan }: { plan: InstallPlan }) {
       ))}
       {plan.warnings.map((warning) => (
         <p key={warning} className="plan-warning">
-          {warning}
+          {paths.text(warning)}
         </p>
       ))}
     </div>
@@ -226,6 +229,7 @@ function CopyPlan({ plan }: { plan: InstallPlan }) {
 /** The scope cards, the Agent list for the chosen option, and the plan. */
 export function InstallScopeBody({ ctrl }: { ctrl: InstallScopeController }) {
   const groupId = useId();
+  const paths = usePathDisplay();
   const { view, initial, candidates, flow } = ctrl;
   if (view && !initial) {
     return <p className="inline-note">没有可以安装的来源：这个技能只在一个 Agent 里有，而且就是要安装的位置。</p>;
@@ -241,7 +245,7 @@ export function InstallScopeBody({ ctrl }: { ctrl: InstallScopeController }) {
           <select value={ctrl.sourceId} disabled={flow.applying} onChange={(event) => ctrl.setSourceId(event.target.value)}>
             {candidates.map((instance) => (
               <option key={instance.id} value={instance.id}>
-                {instance.agentName} · {instance.path}
+                {instance.agentName} · {paths.path(instance.path)}
                 {instance.modifiedAt ? ` · ${formatMonthDay(instance.modifiedAt)}更新` : ""}
                 {isReadOnlyInstance(instance) ? " · 只读来源" : ""}
               </option>
@@ -250,7 +254,7 @@ export function InstallScopeBody({ ctrl }: { ctrl: InstallScopeController }) {
         </label>
       ) : view && initial ? (
         <p className="scope-source">
-          来源：{initial.agentName} 的 <code title={initial.path}>{initial.path}</code>
+          来源：{initial.agentName} 的 <code title={paths.path(initial.path)}>{paths.path(initial.path)}</code>
         </p>
       ) : null}
       <fieldset className="scope-options" disabled={flow.applying}>

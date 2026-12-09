@@ -15,6 +15,7 @@ import { activeItems, inScope, libraryPlanBody, outOfScopeActive, preselectItems
 import { useNav, type LibraryRequest } from "../../providers/NavProvider";
 import { ApplyOutcome } from "./ApplyOutcome";
 import { PlanItem } from "./PlanItem";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 export type PlanRequest = LibraryRequest;
 
@@ -70,6 +71,7 @@ function PlanSection({
 
 export function PlanReview({ request, onClose, onWiden }: { request: PlanRequest; onClose: () => void; onWiden: () => void }) {
   const { agentName } = useData();
+  const paths = usePathDisplay();
   const undoToast = useUndoToast();
   const { setRestoreHistoryId } = useNav();
   const ref = useFocusTrap<HTMLDivElement>();
@@ -197,7 +199,7 @@ export function PlanReview({ request, onClose, onWiden }: { request: PlanRequest
           </p>
         ) : null}
         <div className="acts">
-          <small>{flow.result ? "备份都在 ~/.agent-skill-manager/backups" : flow.planning ? "正在更新计划…" : `将执行 ${active} 项`}</small>
+          <small>{flow.result ? paths.text("备份都在 ~/.agent-skill-manager/backups") : flow.planning ? "正在更新计划…" : `将执行 ${active} 项`}</small>
           <span className="acts-right">
             <button type="button" className="btn ghost" onClick={onClose} disabled={flow.applying}>
               {flow.result ? "完成" : "取消"}

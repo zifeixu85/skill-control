@@ -14,6 +14,7 @@ import { LetterLogo } from "../ui/Avatar";
 import { KvTable } from "../ui/basics";
 import { RemedyPanel } from "../ui/RemedyPanel";
 import { Drawer } from "./Drawer";
+import { usePathDisplay } from "../../hooks/usePathDisplay";
 
 function ChangesSection({ unitKey, initial }: { unitKey: string; initial: { title: string }[] }) {
   const [state, setState] = useState<{ status: "idle" | "loading" } | { status: "ready"; changes: UnitChanges } | { status: "error"; message: string }>({
@@ -69,6 +70,7 @@ function ChangesSection({ unitKey, initial }: { unitKey: string; initial: { titl
 export function UpdateDrawer({ unitKey, onClose }: { unitKey: string; onClose: () => void }) {
   const updates = useResource(UPDATES_KEY, () => api.updates());
   const { agentName } = useData();
+  const paths = usePathDisplay();
   const now = useNow();
   const unit = updates.data?.units.find((item) => item.unitKey === unitKey);
   if (!unit) return null;
@@ -92,7 +94,7 @@ export function UpdateDrawer({ unitKey, onClose }: { unitKey: string; onClose: (
         <p className="desc">{STATUS_HINTS[unit.status]}</p>
         {unit.error ? (
           <p className="form-error" role="alert">
-            {unit.error.message}
+            {paths.text(unit.error.message)}
             {unit.error.resetAt ? `（${formatMonthDay(unit.error.resetAt)} 后可重试）` : ""}
           </p>
         ) : null}
@@ -102,7 +104,7 @@ export function UpdateDrawer({ unitKey, onClose }: { unitKey: string; onClose: (
             <div className="copies">
               {unit.instances.map((instance) => (
                 <div key={`${instance.agentId}-${instance.path}`}>
-                  <code title={instance.path}>{instance.path}</code>
+                  <code title={paths.path(instance.path)}>{paths.path(instance.path)}</code>
                   <em>{agentName(instance.agentId)}</em>
                   <em />
                 </div>
@@ -114,13 +116,13 @@ export function UpdateDrawer({ unitKey, onClose }: { unitKey: string; onClose: (
           <h3>详情</h3>
           <KvTable
             rows={[
-              { label: "来源", value: unit.sourceLabel || unit.sourceType },
+              { label: "来源", value: paths.text(unit.sourceLabel || unit.sourceType) },
               { label: "管理方", value: unit.owner === "skill-control" ? "Skill Control" : unit.owner.startsWith("host:") ? unit.owner.slice(5) : "未知" },
               { label: "当前", value: unit.current || "" },
               { label: "最新", value: unit.latest || "" },
-              { label: "可能的来源", value: unit.possibleSource || "" },
+              { label: "可能的来源", value: paths.text(unit.possibleSource || "") },
               { label: "上次检查", value: unit.checkedAt && now ? formatRelative(unit.checkedAt, now) : "" },
-              { label: "说明", value: unit.reason || "" },
+              { label: "说明", value: paths.text(unit.reason || "") },
             ]}
           />
         </section>
@@ -130,7 +132,7 @@ export function UpdateDrawer({ unitKey, onClose }: { unitKey: string; onClose: (
             <div className="copies">
               {unit.binaries.map((binary) => (
                 <div key={binary.path}>
-                  <code>{binary.path}</code>
+                  <code>{paths.path(binary.path)}</code>
                   <em>{binary.version}</em>
                   <em>{binary.hermes ? "Hermes 自带，不会被更新" : ""}</em>
                 </div>

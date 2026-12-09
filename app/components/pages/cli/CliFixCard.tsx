@@ -7,22 +7,24 @@ import { useData } from "../../providers/DataProvider";
 import { AgentAvatar } from "../../ui/Avatar";
 import { CliFixReview } from "./CliFixReview";
 import { ACTION_NOTES } from "../../ui/RemedyPanel";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 /** Guide text: prose stays prose, lines that are shell commands get a copy button. */
 function Commands({ text }: { text: string }) {
+  const paths = usePathDisplay();
   const commands = commandLines(text);
   const lines = text.split("\n").map((line) => line.trim()).filter(Boolean);
-  if (!commands.size) return <p>{text}</p>;
+  if (!commands.size) return <p>{paths.text(text)}</p>;
   return (
     <div className="command-copy">
       {lines.map((line, index) =>
         commands.has(line) ? (
           <div key={`cmd-${index}`} className="command-line">
             <code className="command">{line}</code>
-            <CopyPathButton path={line} label="复制命令" />
+            <CopyPathButton path={line} label="复制命令" verbatim />
           </div>
         ) : (
-          <p key={`text-${index}`}>{line}</p>
+          <p key={`text-${index}`}>{paths.text(line)}</p>
         ),
       )}
     </div>
@@ -30,15 +32,16 @@ function Commands({ text }: { text: string }) {
 }
 
 function Done({ result }: { result: CliApplyResult }) {
+  const paths = usePathDisplay();
   return (
     <div className="plan-list" role="status">
       {result.changed.map((change) => (
         <p key={change.path}>
-          <span className="tag">已写入</span> <code>{change.path}</code>
+          <span className="tag">已写入</span> <code>{paths.path(change.path)}</code>
           {change.backup ? (
             <span className="muted">
               {" "}
-              · 备份 <code>{change.backup}</code>
+              · 备份 <code>{paths.path(change.backup)}</code>
             </span>
           ) : null}
         </p>
@@ -51,6 +54,7 @@ function Done({ result }: { result: CliApplyResult }) {
 /** One fix: guidance with copyable commands, or plan → diff → confirm → result. */
 export function CliFixCard({ toolId, fix, agentIds }: { toolId: string; fix: CliFix; agentIds: string[] }) {
   const { agentName } = useData();
+  const paths = usePathDisplay();
   const [reviewing, setReviewing] = useState(false);
   const [done, setDone] = useState<CliApplyResult | null>(null);
   const reason = fixReason(fix, agentIds, agentName);
@@ -73,7 +77,7 @@ export function CliFixCard({ toolId, fix, agentIds }: { toolId: string; fix: Cli
   return (
     <div className={`fix-card ${fix.applicable || reviewing || done ? "" : "off"}`}>
       <b>{fix.label}</b>
-      {reason ? <p>{reason}</p> : null}
+      {reason ? <p>{paths.text(reason)}</p> : null}
       {fix.agentIds.length ? (
         <span className="fix-agents" aria-label={`涉及 ${fix.agentIds.map(agentName).join("、")}`}>
           {fix.agentIds.map((id) => (

@@ -3,6 +3,7 @@
 import { STATE_LABELS, type LibraryApplyResult } from "../../../lib/library";
 import { useData } from "../../providers/DataProvider";
 import { AgentAvatar } from "../../ui/Avatar";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 const STATUS: Record<string, { label: string; tone: string }> = {
   applied: { label: "已完成", tone: "" },
@@ -14,6 +15,7 @@ const STATUS: Record<string, { label: string; tone: string }> = {
 export function ApplyOutcome({ result }: { result: LibraryApplyResult }) {
   const { agentName } = useData();
   const skills = Object.entries(result.visibility);
+  const paths = usePathDisplay();
   return (
     <div className="plan-list">
       <section className="plan-section">
@@ -26,7 +28,7 @@ export function ApplyOutcome({ result }: { result: LibraryApplyResult }) {
                 <span className={`tag ${status.tone}`}>{status.label}</span>
                 <span>{item.title}</span>
               </div>
-              {item.error ? <p className="danger-text">{item.error}</p> : null}
+              {item.error ? <p className="danger-text">{paths.text(item.error)}</p> : null}
               {item.trashId ? <p className="muted">已移到回收站，可以在技能库页恢复。</p> : null}
             </div>
           );
@@ -41,7 +43,7 @@ export function ApplyOutcome({ result }: { result: LibraryApplyResult }) {
                 <code>{skill}</code>
                 <span className="recheck-agents">
                   {Object.entries(fanout).map(([agentId, item]) => (
-                    <span key={agentId} className={`state-chip ${item.state}`} title={item.reason || undefined}>
+                    <span key={agentId} className={`state-chip ${item.state}`} title={item.reason ? paths.text(item.reason) : undefined}>
                       <AgentAvatar id={agentId} size="xs" />
                       {agentName(agentId)}：{STATE_LABELS[item.state]}
                     </span>
@@ -57,7 +59,7 @@ export function ApplyOutcome({ result }: { result: LibraryApplyResult }) {
           <summary>{result.backups.length} 份备份</summary>
           <div className="list-names">
             {result.backups.map((backup) => (
-              <span key={backup}>{backup}</span>
+              <span key={backup}>{paths.path(backup)}</span>
             ))}
           </div>
         </details>

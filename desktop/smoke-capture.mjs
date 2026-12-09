@@ -7,14 +7,18 @@ import path from "node:path";
 
 const SETTLE_MS = 1_200;
 
-// Each step clicks a button by its first line of text, then waits and takes a screenshot.
-// A fresh profile opens on the 首次使用 sheet (the Agent picker), so the first one shows it.
+// Each step clicks a button by its first line of text, then waits and takes a screenshot;
+// a label that is not on screen is reported in `missed` and its screenshot skipped. A fresh
+// profile opens on the 首次使用 sheet: its first step, then the Agent picker.
 const STEPS = [
   { name: "01-onboarding" },
-  { name: "02-overview", click: "稍后再说" },
-  { name: "03-skills", click: "技能" },
-  { name: "04-library", click: "技能库" },
-  { name: "05-plugins", click: "插件" },
+  { name: "02-pick-agents", click: "下一步" },
+  { name: "03-overview", click: "稍后再说" },
+  { name: "04-skills", click: "技能" },
+  { name: "05-library", click: "技能库" },
+  { name: "06-plugins", click: "插件" },
+  { name: "07-agent-codex", click: "Codex" },
+  { name: "08-settings", click: "设置" },
 ];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

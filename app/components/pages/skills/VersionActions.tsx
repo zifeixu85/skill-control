@@ -16,12 +16,14 @@ import { useToast } from "../../providers/ToastProvider";
 import { Modal } from "../../ui/Modal";
 import { RunningProgress } from "../../ui/RunningProgress";
 import { ActionDetail } from "./ActionDetail";
+import { usePathDisplay } from "../../../hooks/usePathDisplay";
 
 const copyLabel = (instance: SkillInstance, name: (id: string) => string) =>
   `${name(instance.agentId)}${instance.modifiedAt ? `（${formatMonthDay(instance.modifiedAt)}）` : ""}`;
 
 /** 用较新的一份更新: the newest copy over the older ones, each backed up first. */
 function UpdateOlderDialog({ view, gap, onClose }: { view: SkillView; gap: VersionGap; onClose: () => void }) {
+  const paths = usePathDisplay();
   const { agentName } = useData();
   const toast = useToast();
   const undoToast = useUndoToast();
@@ -91,7 +93,7 @@ function UpdateOlderDialog({ view, gap, onClose }: { view: SkillView; gap: Versi
         </p>
         {error ? (
           <p className="form-error" role="alert">
-            {error}
+            {paths.text(error)}
           </p>
         ) : !plan ? (
           <p className="muted small">正在生成更新计划…</p>
@@ -105,7 +107,7 @@ function UpdateOlderDialog({ view, gap, onClose }: { view: SkillView; gap: Versi
             ))}
             {(plan.warnings || []).map((warning) => (
               <p key={warning} className="plan-warning">
-                {warning}
+                {paths.text(warning)}
               </p>
             ))}
           </div>
@@ -133,6 +135,7 @@ function DiffLines({ lines }: { lines: DiffLine[] }) {
 
 /** 查看差异: which files differ, then line by line (older → newest). */
 function DiffDialog({ view, gap, onClose }: { view: SkillView; gap: VersionGap; onClose: () => void }) {
+  const paths = usePathDisplay();
   const { agentName } = useData();
   const [olderId, setOlderId] = useState(gap.older[0].id);
   const older = gap.older.find((item) => item.id === olderId) || gap.older[0];
@@ -188,7 +191,7 @@ function DiffDialog({ view, gap, onClose }: { view: SkillView; gap: VersionGap; 
                   className={`skill-diff-file ${entry.path === path ? "on" : ""}`}
                   onClick={() => setPicked(entry.path)}
                 >
-                  <code>{entry.path}</code>
+                  <code>{paths.path(entry.path)}</code>
                   <small>{CHANGE_LABELS[entry.change]}</small>
                 </button>
               ))}

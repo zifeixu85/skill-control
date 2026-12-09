@@ -12,6 +12,7 @@ import { useNav } from "../providers/NavProvider";
 import { ExpertAvatar } from "../ui/Avatar";
 import { KvTable, Tabs } from "../ui/basics";
 import { Drawer } from "./Drawer";
+import { usePathDisplay } from "../../hooks/usePathDisplay";
 
 type Tab = "overview" | "files" | "config";
 
@@ -54,6 +55,7 @@ interface SkillRef {
  */
 function MentionedSkills({ capability }: { capability: Capability }) {
   const { views, agents, primary } = useData();
+  const paths = usePathDisplay();
   const { go } = useNav();
   const names = capability.mentionedSkills || [];
   if (!names.length) return null;
@@ -66,7 +68,7 @@ function MentionedSkills({ capability }: { capability: Capability }) {
     const viewId = view?.id || null;
     const own = view?.skill.instances.find((instance) => instance.agentId === capability.productId);
     if (own) {
-      const note = own.source && own.source !== "local" && own.sourceLabel ? own.sourceLabel : `装在 ${own.root}`;
+      const note = own.source && own.source !== "local" && own.sourceLabel ? own.sourceLabel : `装在 ${paths.path(own.root)}`;
       return { name, viewId, note, state: "found" };
     }
     if (!read) return { name, viewId, note: `还没读取 ${product} 的技能`, state: "unread" };
@@ -107,6 +109,7 @@ function MentionedSkills({ capability }: { capability: Capability }) {
 
 function Overview({ capability }: { capability: Capability }) {
   const now = useNow();
+  const paths = usePathDisplay();
   const members = capability.members.length > 1 ? capability.members : [];
   return (
     <>
@@ -181,7 +184,7 @@ function Overview({ capability }: { capability: Capability }) {
             },
             { label: "定时任务", value: capability.cronJobs ? `${capability.cronJobs} 个` : "" },
             { label: "插件", value: joinNames(capability.plugins || []) },
-            { label: "工作区", value: capability.workspacePath || "" },
+            { label: "工作区", value: paths.path(capability.workspacePath || "") },
             { label: "由谁写入", value: joinNames(capability.managedBy || []) },
             {
               label: "使用情况",
@@ -191,7 +194,7 @@ function Overview({ capability }: { capability: Capability }) {
                   ? "本机会话记录里还没有用过"
                   : "",
             },
-            { label: "位置", value: capability.sourcePath },
+            { label: "位置", value: paths.path(capability.sourcePath || "") },
           ]}
         />
       </section>

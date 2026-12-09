@@ -21,6 +21,7 @@ import { SettingsNav, useSectionSpy } from "./settings/SettingsNav";
 import { NewAgentsNotice } from "./home/NewAgentsNotice";
 import { AgentAvatar } from "../ui/Avatar";
 import { Loading, TopBar } from "../ui/basics";
+import { usePathDisplay } from "../../hooks/usePathDisplay";
 
 export type ThemeChoice = "system" | "light" | "dark";
 export const themeStore = persistentStore<ThemeChoice>("theme", "system", (value) =>
@@ -82,6 +83,7 @@ function Choice<T extends string>({
 export function SettingsPage() {
   const { config, scan, agents, primary, agentName, integrations } = useData();
   const { go } = useNav();
+  const paths = usePathDisplay();
   const toast = useToast();
   const { write, saving } = useConfigWriter();
   const [theme, setTheme] = usePersistent(themeStore);
@@ -131,7 +133,7 @@ export function SettingsPage() {
                         const locked = primary.includes(agent.id);
                         const on = locked || !customized || visible.includes(agent.id);
                         return (
-                          <label key={agent.id} className={locked ? "locked" : ""} title={detectedHint(agent.detectedBy, 4) || undefined}>
+                          <label key={agent.id} className={locked ? "locked" : ""} title={paths.text(detectedHint(agent.detectedBy, 4)) || undefined}>
                             <input
                               type="checkbox"
                               checked={on}
@@ -164,9 +166,9 @@ export function SettingsPage() {
                       .flatMap((agent) =>
                         agent.roots.map((root) => (
                           <div key={`${agent.id}:${root.path}`}>
-                            <code title={root.path}>
-                              {root.path}
-                              {root.realPath && root.realPath !== root.path ? ` → ${root.realPath}` : ""}
+                            <code title={paths.path(root.path)}>
+                              {paths.path(root.path)}
+                              {root.realPath && root.realPath !== root.path ? ` → ${paths.path(root.realPath)}` : ""}
                             </code>
                             <em>
                               {agent.name}
@@ -190,8 +192,8 @@ export function SettingsPage() {
                             {product.name}
                             {product.version ? ` ${product.version}` : ""}
                           </code>
-                          <em>{product.notes}</em>
-                          <em>{product.stateDir}</em>
+                          <em>{paths.text(product.notes)}</em>
+                          <em>{paths.path(product.stateDir || "")}</em>
                         </div>
                       ))}
                     </div>
@@ -212,7 +214,7 @@ export function SettingsPage() {
                       current={method}
                       disabled={saving}
                       title="统一技能库（推荐）"
-                      detail="技能放进 ~/.agents/skills 只存一份：会自动读取技能库的 Agent 直接能用，其他的逐个接入。在库里更新一次，大家都用新版本"
+                      detail={paths.text("技能放进 ~/.agents/skills 只存一份：会自动读取技能库的 Agent 直接能用，其他的逐个接入。在库里更新一次，大家都用新版本")}
                       onSelect={() => setMethod("library", "安装方式改为统一技能库")}
                     />
                     <Choice
@@ -229,7 +231,7 @@ export function SettingsPage() {
                 <section className="set-block" aria-labelledby="set-history">
                   <h2 id="set-history">历史与撤销</h2>
                   <p>
-                    每次安装、导入、更新、移除和整理都会记录下来。替换前的旧版本保存在 <code>~/.agent-skill-manager/backups</code>，
+                    每次安装、导入、更新、移除和整理都会记录下来。替换前的旧版本保存在 <code>{paths.path("~/.agent-skill-manager/backups")}</code>，
                     移除的技能在 <button type="button" className="link-btn" onClick={() => go("library")}>技能库 → 回收站</button>。
                   </p>
                   <HistoryList />
