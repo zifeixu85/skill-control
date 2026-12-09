@@ -86,8 +86,8 @@ export function AgentStrip({ data, agents }: { data: LibraryData; agents: Librar
               />
               {agent.primary ? <span className="tag card-status">常用</span> : <span />}
             </div>
-            <p className="tier-line" title={TIER_HINTS[agent.tier]}>
-              {TIER_SHORT[agent.tier]}
+            <p className="tier-line" title={paths.text(TIER_HINTS[agent.tier])}>
+              {paths.text(TIER_SHORT[agent.tier])}
             </p>
             <p className={`card-desc gap-line ${line.warn ? "warn" : ""}`}>
               {line.text}

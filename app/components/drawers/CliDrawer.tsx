@@ -40,7 +40,7 @@ export function CliDrawer({ id, onClose }: { id: string; onClose: () => void }) 
               { label: "来源", value: owner || "" },
               { label: "大小", value: tool.size ? formatBytes(tool.size) : "" },
               { label: "安装 / 修改", value: tool.mtime ? `${formatDateTime(tool.mtime)}${now ? `（${formatRelative(tool.mtime, now)}）` : ""}` : "" },
-              { label: "AI 相关", value: tool.aiRelated ? (tool.aiReasons.length ? `是 · ${tool.aiReasons.map((reason) => AI_REASON_LABELS[reason] || reason).join("、")}` : "是") : "否" },
+              { label: "AI 相关", value: tool.aiRelated ? (tool.aiReasons.length ? `是 · ${paths.text(tool.aiReasons.map((reason) => AI_REASON_LABELS[reason] || reason).join("、"))}` : "是") : "否" },
             ]}
           />
         </section>

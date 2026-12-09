@@ -14,6 +14,7 @@ import { ChipRow, ItemText } from "../ui/Item";
 import { EmptyState, Loading, SectionHeading, Segmented, TopBar } from "../ui/basics";
 import { SortControl, useSortedList } from "../ui/SortControl";
 import { sortItems, type SortFields, type SortKey } from "../../lib/sort";
+import { usePathDisplay } from "../../hooks/usePathDisplay";
 
 const pluginFields = (plugin: PluginView): SortFields => ({
   name: plugin.displayName || plugin.name,
@@ -51,6 +52,7 @@ export function PluginCard({ plugin }: { plugin: PluginView }) {
 
 export function PluginsPage() {
   const { integrations, agentName, primary } = useData();
+  const paths = usePathDisplay();
   const [agentChoice, setAgent] = usePersistent(pluginAgentStore);
   const scrollRef = useScrollMemory<HTMLDivElement>("plugins");
   const all = mergePlugins(integrations.data?.plugins || []);
@@ -123,7 +125,7 @@ export function PluginsPage() {
                 </div>
               </>
             ) : null}
-            <p className="footnote">{PLUGIN_SOURCE_NOTES[agentId] || "只读显示，安装和启用在对应的 Agent 里完成。"}</p>
+            <p className="footnote">{paths.text(PLUGIN_SOURCE_NOTES[agentId] || "只读显示，安装和启用在对应的 Agent 里完成。")}</p>
           </>
         )}
       </div>

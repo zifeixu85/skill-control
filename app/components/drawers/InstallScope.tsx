@@ -117,6 +117,7 @@ export type InstallScopeController = ReturnType<typeof useInstallScope>;
 
 function AgentChoice({ ctrl, agentId, name, copyOnly }: { ctrl: InstallScopeController; agentId: string; name: string; copyOnly: boolean }) {
   const { primary } = useData();
+  const paths = usePathDisplay();
   const info = ctrl.libraryAgent(agentId);
   const library = ctrl.method === "library";
   const native = ctrl.natives.includes(agentId);
@@ -133,7 +134,7 @@ function AgentChoice({ ctrl, agentId, name, copyOnly }: { ctrl: InstallScopeCont
             ? "只支持复制"
             : "";
   return (
-    <label className={native || isSource ? "disabled" : ""} title={library && info ? TIER_HINTS[info.tier] : undefined}>
+    <label className={native || isSource ? "disabled" : ""} title={library && info ? paths.text(TIER_HINTS[info.tier]) : undefined}>
       <input
         type="checkbox"
         disabled={native || isSource || ctrl.flow.applying}

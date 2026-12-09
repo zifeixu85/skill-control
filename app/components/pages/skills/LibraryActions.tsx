@@ -113,7 +113,7 @@ export function LibraryActions({ view }: { view: SkillView }) {
                         <button
                           type="button"
                           className="btn sm"
-                          title={`${TIER_LABELS[agent.tier]}：${TIER_HINTS[agent.tier]}`}
+                          title={`${TIER_LABELS[agent.tier]}：${paths.text(TIER_HINTS[agent.tier])}`}
                           onClick={() => ask("link", `把 ${view.title} 接入 ${agent.name}`, agent.agentId)}
                         >
                           接入

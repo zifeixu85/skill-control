@@ -95,7 +95,7 @@ function UpdateReview({ unit, onCancel }: { unit: UpdateUnit; onCancel: () => vo
               {plan.choices.map((item) => (
                 <button key={item} type="button" className="choice" disabled={flow.planning} onClick={() => setChoice(item)}>
                   <b>{CHOICE_TEXT[item].title}</b>
-                  <span>{CHOICE_TEXT[item].detail}</span>
+                  <span>{paths.text(CHOICE_TEXT[item].detail)}</span>
                 </button>
               ))}
             </div>

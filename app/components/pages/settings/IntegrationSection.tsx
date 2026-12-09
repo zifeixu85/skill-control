@@ -145,6 +145,7 @@ function CompanionSkill({ pending, setPending }: { pending: Pending; setPending:
   const companion = useResource(COMPANION_KEY, () => api.companionSkill());
   const library = useResource("library", () => api.library());
   const { primary: appPrimary, agentName } = useData();
+  const paths = usePathDisplay();
   const toast = useToast();
   const undoToast = useUndoToast();
   const [busy, setBusy] = useState(false);
@@ -206,7 +207,7 @@ function CompanionSkill({ pending, setPending }: { pending: Pending; setPending:
       )}
       {pending === "skill" ? (
         <ConfirmRow
-          text={`${companionPlanText(library.data, primary, agentName)}${stale ? "库里的旧版本先备份。" : ""}装好后可以撤销。`}
+          text={`${paths.text(companionPlanText(library.data, primary, agentName))}${stale ? "库里的旧版本先备份。" : ""}装好后可以撤销。`}
           action="确认安装"
           busy={busy}
           onConfirm={() => void install()}
