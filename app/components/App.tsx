@@ -26,6 +26,7 @@ import { OnboardingSheet } from "./shell/OnboardingSheet";
 import { Sidebar } from "./shell/Sidebar";
 import { ErrorBoundary } from "./shell/ErrorBoundary";
 import { ServiceGate } from "./shell/ServiceGate";
+import { WorkbenchBridge } from "./shell/WorkbenchBridge";
 
 function focusSearchSoon() {
   // The skills page mounts after the navigation renders; poll briefly for its input.
@@ -143,6 +144,7 @@ function Shell() {
       {showOnboarding ? (
         <OnboardingSheet onLater={() => setLater("1")} />
       ) : null}
+      <WorkbenchBridge />
     </div>
   );
 }

@@ -7,6 +7,38 @@
 All notable changes to Skill Control are documented here. The format is based
 on Keep a Changelog and the project follows Semantic Versioning.
 
+## [Unreleased]
+
+Planned as 0.4.0.
+
+### Added
+
+- An MCP server (stdio, protocol 2025-06-18) so AI clients such as Claude Code and Codex can look
+  at and organize skills: `skill-control mcp`, or `server/mcp.mjs` run with the app's runtime
+  (`ELECTRON_RUN_AS_NODE=1`) or with Node.js from source. It works without the app open and never
+  goes online. 16 tools in three tiers, marked with `_meta["workbench/tier"]` and the standard
+  `readOnlyHint` / `destructiveHint` annotations:
+  - read: `get_overview`, `list_agents`, `list_skills`, `get_skill`, `read_skill_file`,
+    `list_changes` (recent changes with a cursor), and the previews `plan_uninstall_skill`,
+    `plan_undo_change`;
+  - write (run at once, recorded, undoable): `link_skill`, `unlink_skill`, `pause_skill`,
+    `resume_skill`, `add_skill` (never replaces different content already in the library);
+  - confirm (need the user's words as `confirmation`; uninstall and undo also need a preview's
+    `ticket`): `export_skill`, `uninstall_skill`, `undo_change`.
+  Writes reuse the app's library plans and restore service, so backups, history and undo are the
+  same as in the app. `--read-only` (or `SKILL_CONTROL_READ_ONLY=1`) offers the read tools only.
+- History entries now say who made a change: `origin: "mcp"` for MCP, plus `actor` with the AI
+  client's reported name and version and, for confirm tools, the user's words.
+- Embedding in a local workbench shell (optional): when a loopback page frames the interface, it
+  posts `workbench:ready` and `workbench:context` (the current page and, on the skills page, the
+  open skill as `skillcontrol:skill:<id>`) to that page's origin only, rescans on
+  `workbench:refresh` without losing the page, and opens a skill or page on `workbench:navigate`.
+  Nothing is sent when the app is not embedded.
+
+### Changed
+
+- The command-line tool and the MCP server share one in-process core (`server/core.mjs`).
+
 ## [0.3.5] - 2026-12-10
 
 ### Changed

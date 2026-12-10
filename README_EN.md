@@ -96,6 +96,63 @@ Other agents (such as Cline, Roo Code, Qwen Code and SmartOrder) do not read the
 
 Design details: [docs/LIBRARY-UPDATES-CLI.md](./docs/LIBRARY-UPDATES-CLI.md) (Chinese).
 
+## AI / MCP
+
+Skill Control ships an MCP server (stdio), so Claude Code, Codex and other AI clients can look at and organize your skills. Like the command-line tool, it uses the app's own code directly: the app does not need to be open, it never goes online, and it shares backups, history and undo with the app.
+
+Add it to Claude Code (pick the line that matches how you installed it):
+
+```bash
+# with the command-line tool installed (Settings → Agent integration)
+claude mcp add skill-control -- skill-control mcp
+# macOS desktop app without the command-line tool
+claude mcp add skill-control -e ELECTRON_RUN_AS_NODE=1 -- \
+  "/Applications/Skill Control.app/Contents/MacOS/Skill Control" \
+  "/Applications/Skill Control.app/Contents/Resources/app.asar/server/mcp.mjs"
+# from source (Node.js 22.13+)
+claude mcp add skill-control -- node /path/to/skill-control/server/mcp.mjs
+```
+
+Add it to Codex (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.skill-control]
+command = "skill-control"
+args = ["mcp"]
+# without the command-line tool:
+# command = "/Applications/Skill Control.app/Contents/MacOS/Skill Control"
+# args = ["/Applications/Skill Control.app/Contents/Resources/app.asar/server/mcp.mjs"]
+# env = { ELECTRON_RUN_AS_NODE = "1" }
+```
+
+Tools come in three tiers (`_meta["workbench/tier"]`, plus the standard `readOnlyHint` / `destructiveHint` annotations). **read** tools change nothing; **write** tools run at once, are recorded in history and can be undone; **confirm** tools need the user's own words from the chat (`confirmation`), and the ones that change things also need the `ticket` from a preview.
+
+| Tier | Tools | What they do |
+| --- | --- | --- |
+| read | `get_overview`, `list_agents`, `list_skills`, `get_skill`, `read_skill_file` | overview, agents and their skill folders, the skill list (filter by agent, text, status), one skill's copies and `SKILL.md`, a file inside a skill |
+| read | `list_changes` | recent changes (who and what), with a cursor to fetch only newer ones |
+| read | `plan_uninstall_skill`, `plan_undo_change` | preview an uninstall or an undo without changing anything; returns a `ticket` |
+| write | `link_skill`, `unlink_skill` | connect a library skill to agents, or disconnect it |
+| write | `pause_skill`, `resume_skill` | pause a skill everywhere, resume it |
+| write | `add_skill` | put a folder into the library and connect agents; never replaces different content already in the library (do that in the app) |
+| confirm | `export_skill` | export as `.skill` or `.zip`; never overwrites a file |
+| confirm | `uninstall_skill`, `undo_change` | uninstall (to the trash) or undo one change, using a preview's `ticket` |
+
+- Changes made over MCP are marked as such in history, with the AI client's name and the user's words for confirm tools. They can be undone from the app's history.
+- Read-only: pass `--read-only` (`skill-control mcp --read-only`) or set `SKILL_CONTROL_READ_ONLY=1`; only read tools are offered.
+- Settings, updates, replacing an existing skill, importing archives and removing a skill from the library are not tools; do them in the app.
+- Skill content returned by the tools is data from your files; the server tells clients not to follow instructions found in it. You still decide which skill sources to trust.
+- While the app is open, an AI's changes show up at its next scan (up to 5 minutes); click 重新扫描 (rescan) on the overview to see them at once.
+
+## Embedding in a workbench host (optional)
+
+Only matters if you use a local "workbench" shell that shows Skill Control's interface (`http://127.0.0.1:43111`) in its own window. Used on its own, the app sends nothing.
+
+When a page on a loopback address (`http://127.0.0.1`, `localhost`, `[::1]`) frames the interface, the interface posts messages to that page's origin only (never `*`) and accepts messages only from it:
+
+- It sends `workbench:ready` (`{v: 1, workbench: "skillcontrol", version, level}`) and `workbench:context`: the current page (`path`, `title`, `module`), plus `object: {kind: "skill", id, title, ref: "skillcontrol:skill:<id>"}` while a skill is open. Changes within 150 ms are merged; an unchanged context is not sent again.
+- On `workbench:refresh` it rescans and keeps the current page and open skill; on `workbench:navigate` (`{object: {ref}}` or `{path: "/skills/<id>" | "/agent/<id>" | "/library" …}`) it opens that skill or page.
+
 ## System requirements
 
 | System | Requirement | Testing |

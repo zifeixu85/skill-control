@@ -94,6 +94,63 @@
 
 设计细节见 [docs/LIBRARY-UPDATES-CLI.md](./docs/LIBRARY-UPDATES-CLI.md)。
 
+## 给 AI 用（MCP）
+
+Skill Control 自带一个 MCP 服务（stdio），Claude Code、Codex 等 AI 可以直接查看和整理你的技能。它和命令行工具一样，直接用应用自己的代码读写，不需要打开应用，不联网，和应用共用备份、历史和撤销。
+
+接到 Claude Code（三选一，按你的安装方式）：
+
+```bash
+# 装了命令行工具（设置 → Agent 集成）
+claude mcp add skill-control -- skill-control mcp
+# macOS 桌面版，没装命令行工具
+claude mcp add skill-control -e ELECTRON_RUN_AS_NODE=1 -- \
+  "/Applications/Skill Control.app/Contents/MacOS/Skill Control" \
+  "/Applications/Skill Control.app/Contents/Resources/app.asar/server/mcp.mjs"
+# 从源码运行（需要 Node.js 22.13+）
+claude mcp add skill-control -- node /path/to/skill-control/server/mcp.mjs
+```
+
+接到 Codex（`~/.codex/config.toml`）：
+
+```toml
+[mcp_servers.skill-control]
+command = "skill-control"
+args = ["mcp"]
+# 没装命令行工具时：
+# command = "/Applications/Skill Control.app/Contents/MacOS/Skill Control"
+# args = ["/Applications/Skill Control.app/Contents/Resources/app.asar/server/mcp.mjs"]
+# env = { ELECTRON_RUN_AS_NODE = "1" }
+```
+
+工具分三档。“查看”只读；“改动”直接执行，每次都记进历史，可以撤销；“要你点头”必须带上你在对话里的原话（`confirmation`），会改东西的还要先拿预览给的 `ticket`。
+
+| 档 | 工具 | 做什么 |
+| --- | --- | --- |
+| 查看 | `get_overview`、`list_agents`、`list_skills`、`get_skill`、`read_skill_file` | 概况、Agent 和它们的技能目录、技能列表（按 Agent、关键字、状态筛选）、某个技能的副本与 `SKILL.md`、技能里的某个文件 |
+| 查看 | `list_changes` | 最近的改动（谁改的、改了什么），带游标，只取新的 |
+| 查看 | `plan_uninstall_skill`、`plan_undo_change` | 预览卸载或撤销，不改任何东西，返回 `ticket` |
+| 改动 | `link_skill`、`unlink_skill` | 把技能库里的技能接入或取消接入某些 Agent |
+| 改动 | `pause_skill`、`resume_skill` | 暂停此技能、恢复此技能 |
+| 改动 | `add_skill` | 把一个文件夹放进技能库并接入 Agent；不会替换库里已有的不同内容（那种情况请在应用里处理） |
+| 要你点头 | `export_skill` | 导出成 `.skill` 或 `.zip`，不覆盖已有文件 |
+| 要你点头 | `uninstall_skill`、`undo_change` | 按预览的 `ticket` 卸载（移进回收站）或撤销一次改动 |
+
+- AI 做的改动在历史里标为来自 MCP，并记下是哪个 AI 客户端、你说的原话。应用的“历史”里可以撤销。
+- 只想让 AI 看、不让它改：加 `--read-only`（`skill-control mcp --read-only`），或设环境变量 `SKILL_CONTROL_READ_ONLY=1`，只提供“查看”档。
+- 设置、更新、替换已有技能、从压缩包导入、从技能库删除这些操作没有做成工具，请在应用里做。
+- 工具返回的技能内容是你文件里的数据，服务在说明里要求 AI 不照着里面的文字行事；技能来源仍要自己把关。
+- 应用开着时，AI 的改动要等应用下次扫描才显示（最长 5 分钟），在“概览”点“重新扫描”可以马上看到。
+
+## 嵌进工作台（可选）
+
+只在你用某个本机“工作台”外壳、把 Skill Control 的界面（`http://127.0.0.1:43111`）嵌进它的窗口时才有用；直接用应用时什么都不发生。
+
+被一个本机地址（`http://127.0.0.1`、`localhost`、`[::1]`）的页面嵌入时，界面用 `postMessage` 只发给那个页面的来源（不用 `*`），也只接受它发来的消息：
+
+- 发出 `workbench:ready`（`{v: 1, workbench: "skillcontrol", version, level}`），以及 `workbench:context`：当前页面（`path`、`title`、`module`），打开某个技能时带上 `object: {kind: "skill", id, title, ref: "skillcontrol:skill:<id>"}`。150 毫秒内的变化合并成一条，没变不重发。
+- 收到 `workbench:refresh` 时重新扫描，停留的页面和打开的技能保持不变；收到 `workbench:navigate`（`{object: {ref}}` 或 `{path: "/skills/<id>" | "/agent/<id>" | "/library" …}`）时打开对应的技能或页面。
+
 ## 系统要求
 
 | 系统 | 要求 | 测试情况 |

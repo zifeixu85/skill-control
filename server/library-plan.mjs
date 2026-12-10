@@ -630,7 +630,7 @@ export function createLibraryManager(context) {
    * record is written. `context.onApplied` gets the applied items (auto-link bookkeeping) and,
    * when anything was applied, the pairs auto-link must skip from now on (`skip`).
    */
-  async function runItems({ action, items, group, origin = "app", skip = [] }) {
+  async function runItems({ action, items, group, origin = "app", actor = null, skip = [] }) {
     if (context.readOnly) throw new LibraryError(409, "只读模式下不修改技能库。", "read-only");
     return withStateLock(context.stateDirectory, async () => {
       const opContext = {
@@ -692,6 +692,8 @@ export function createLibraryManager(context) {
             type: "library",
             action,
             origin,
+            // Which AI client asked (MCP), when known.
+            ...(actor && Object.keys(actor).length ? { actor } : {}),
             skillName: new Set(recordedItems.map((item) => item.skill)).size === 1 ? recordedItems[0].skill : null,
             applied: recordedItems.length,
             failed: results.filter((r) => r.status !== "applied").length,
@@ -724,14 +726,14 @@ export function createLibraryManager(context) {
         ),
         historyEntry: record,
       };
-    }, { label: origin === "cli" ? "skill-control CLI" : "Skill Control" });
+    }, { label: origin === "cli" ? "skill-control CLI" : origin === "mcp" ? "Skill Control MCP" : "Skill Control" });
   }
 
-  async function apply({ planId, confirm, origin = "app" }) {
+  async function apply({ planId, confirm, origin = "app", actor = null }) {
     await homesReady;
     if (confirm !== true) throw new LibraryError(400, "需要明确确认后才能执行。", "confirm-required");
     const stored = plans.take(planId);
-    const result = await runItems({ action: stored.action, items: stored.items, group: stored.group, origin, skip: stored.skip || [] });
+    const result = await runItems({ action: stored.action, items: stored.items, group: stored.group, origin, actor, skip: stored.skip || [] });
     return { planId: stored.planId, ...result };
   }
 

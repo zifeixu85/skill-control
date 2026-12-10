@@ -60,6 +60,7 @@ Electron renderer 使用 `contextIsolation: true`、`nodeIntegration: false` 和
 | `app/lib/api.ts`、`app/lib/types.ts` | 类型化本地服务客户端；新接口经 `parse.ts` 宽松解析，404「接口不存在」视为未提供 |
 | `app/lib/skill-model.ts` 等 | 纯函数：常用 Agent 槽位（已装 / 只读 / 插件自带 / 拒绝 / 未装）、筛选、副本分组、安装来源、插件合并、格式化、高亮、图表几何（`tests/ui-*.test.mjs`） |
 | `app/hooks/` | 共享缓存的 GET（`useResource`）、滚动位置记忆、Esc 分层关闭、焦点陷阱、偏好存储等 |
+| `app/lib/workbench-embed.ts`、`app/components/shell/WorkbenchBridge.tsx` | 被本机工作台外壳嵌入时的上下文协议：只对回环地址的父页面、按其来源收发；发 `workbench:ready` / `workbench:context`（当前页面与打开的技能 `skillcontrol:skill:<id>`），收 `workbench:refresh`（强制重扫，保留页面）与 `workbench:navigate`。不被嵌入时什么都不做（`tests/ui-workbench-embed.test.mjs`） |
 | `app/globals.css`、`app/styles/*.css` | 浅色 / 深色设计 token 与按区域拆分的样式；Bricolage Grotesque（OFL）随应用打包，不走 CDN |
 | `server/local-server.mjs` | 配置、Skill 与专家扫描、指纹、文件读取、`.skill`、同步与备份、HTTP 路由 |
 | `server/scan-worker.mjs` | 在后台线程执行目录扫描和指纹计算，避免阻塞桌面主进程 |
@@ -113,6 +114,8 @@ Electron renderer 使用 `contextIsolation: true`、`nodeIntegration: false` 和
 | `server/library-service.mjs` / `manage-routes.mjs` | 技能库与 CLI 工具的接口 |
 | `server/cli-tools.mjs` / `cli-fixes.mjs` | CLI 工具卡片的检测（描述表驱动）与修复计划 |
 | `server/restore-service.mjs` / `trash.mjs` | 历史记录、恢复（可再撤销）、单个 Agent 卸载；技能库与卸载共用的回收站 |
+| `server/core.mjs` | 命令行与 MCP 共用的进程内核心：配置、技能库服务、恢复服务，按 `origin`（`cli` / `mcp`）记历史，不起 HTTP 服务、不监听文件 |
+| `server/mcp.mjs` / `mcp-tools.mjs` | stdio MCP 服务（协议 2025-06-18，手写 JSON-RPC，无额外依赖）与 16 个工具：读 / 改动 / 要点头三档（`_meta["workbench/tier"]`），改动全部走技能库计划与恢复服务；历史记 `origin: "mcp"` 与 `actor`（AI 客户端、用户原话）。`--read-only` 只提供读工具（`tests/mcp-*.test.mjs`） |
 | `scripts/local-runner.mjs` | 源码模式下同时管理 Web 与本地服务 |
 | `desktop/main.mjs` | Electron 生命周期、本地服务、窗口和导航安全 |
 | `desktop/preload.cjs` | 受控的 renderer-to-main API |

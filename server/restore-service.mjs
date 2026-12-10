@@ -24,8 +24,10 @@ const timestamp = (now) => new Date(now).toISOString().replace(/[:.]/gu, "-");
  * `onLinksChanged({ connected, removed })` (optional) hears about links that a restore or an
  * uninstall removed or recreated, so auto-link writes tombstones / clears them.
  * `readOnly` refuses every write (the CLI's --read-only mode). Applies hold the library lock.
+ * `origin` (optional, e.g. "mcp") is written on the history lines this service appends, and an
+ * apply's `actor` ({ client?, confirmation? }: which AI client, the user's own words) with it.
  */
-export function createRestoreService({ homeDirectory, homes, stateDirectory, backupDirectory, historyFile, getScan, getAgents, materialize, now = () => Date.now(), onLinksChanged = null, readOnly = false }) {
+export function createRestoreService({ homeDirectory, homes, stateDirectory, backupDirectory, historyFile, getScan, getAgents, materialize, now = () => Date.now(), onLinksChanged = null, readOnly = false, origin = null }) {
   const plans = createPlanStore({ ttlMs: RESTORE_PLAN_TTL_MS, now });
   let allHomes = homes;
   const homesReady = homeVariants(homeDirectory).then((variants) => {
@@ -51,9 +53,12 @@ export function createRestoreService({ homeDirectory, homes, stateDirectory, bac
     return entries.reverse();
   }
 
-  async function appendHistory(record) {
+  /** Who made a change: the process origin, and the AI client / confirmation when one is known. */
+  const provenance = (actor) => ({ ...(origin ? { origin } : {}), ...(actor && Object.keys(actor).length ? { actor } : {}) });
+
+  async function appendHistory(record, actor = null) {
     await mkdir(path.dirname(historyFile), { recursive: true });
-    await appendFile(historyFile, `${JSON.stringify(record)}\n`, "utf8");
+    await appendFile(historyFile, `${JSON.stringify({ ...record, ...provenance(actor) })}\n`, "utf8");
   }
 
   /** One history line in the shape the frontend lists. */
@@ -195,7 +200,7 @@ export function createRestoreService({ homeDirectory, homes, stateDirectory, bac
     return changes;
   }
 
-  async function applyOpRestore(stored) {
+  async function applyOpRestore(stored, actor) {
     const done = [];
     for (const unit of stored.units) {
       for (const check of unit.checks) {
@@ -219,6 +224,7 @@ export function createRestoreService({ homeDirectory, homes, stateDirectory, bac
       skillName: stored.entry.skillName || null,
       units: done.filter((unit) => unit.ops.length),
       createdAt: new Date(now()).toISOString(),
+      ...provenance(actor),
     };
     await appendHistory(record);
     await onLinksChanged?.(linkChanges(stored.entry, done));
@@ -279,19 +285,19 @@ export function createRestoreService({ homeDirectory, homes, stateDirectory, bac
     };
   }
 
-  async function applyRestore({ planId, confirm }) {
+  async function applyRestore({ planId, confirm, actor = null }) {
     await homesReady;
     if (confirm !== true) throw new LibraryError(400, "需要明确确认后才能恢复。", "confirm-required");
     if (readOnly) throw new LibraryError(409, "只读模式下不做恢复。", "read-only");
     const stored = takePlan(planId, "restore");
-    return withStateLock(stateDirectory, () => applyStoredRestore(stored), { label: "Skill Control 恢复" });
+    return withStateLock(stateDirectory, () => applyStoredRestore(stored, actor), { label: "Skill Control 恢复" });
   }
 
-  async function applyStoredRestore(stored) {
-    if (stored.units) return applyOpRestore(stored);
+  async function applyStoredRestore(stored, actor) {
+    if (stored.units) return applyOpRestore(stored, actor);
     if (stored.trashId) {
       const result = await restoreTrash({ trashId: stored.trashId, stateDirectory, homeDirectory, allowedRoots: await allowedRoots(), display, stamp: timestamp(now()) });
-      await appendHistory({ id: createHash("sha1").update(`${now()}:restore:${stored.trashId}`).digest("hex").slice(0, 12), type: "restore", restoredFrom: stored.historyId, skillName: result.name, createdAt: new Date(now()).toISOString() });
+      await appendHistory({ id: createHash("sha1").update(`${now()}:restore:${stored.trashId}`).digest("hex").slice(0, 12), type: "restore", restoredFrom: stored.historyId, skillName: result.name, createdAt: new Date(now()).toISOString() }, actor);
       return { planId: stored.planId, restored: [result] };
     }
     // Preconditions first: nothing may have changed since the plan was made.
@@ -324,6 +330,7 @@ export function createRestoreService({ homeDirectory, homes, stateDirectory, bac
       actions,
       trashed,
       createdAt: new Date(now()).toISOString(),
+      ...provenance(actor),
     };
     await appendHistory(record);
     return { planId: stored.planId, restored: actions.map((action) => ({ agentId: action.agentId, path: action.realDestination, backup: action.backup })), trashed, historyEntry: record };
@@ -373,14 +380,14 @@ export function createRestoreService({ homeDirectory, homes, stateDirectory, bac
     };
   }
 
-  async function applyUninstall({ planId, confirm }) {
+  async function applyUninstall({ planId, confirm, actor = null }) {
     await homesReady;
     if (confirm !== true) throw new LibraryError(400, "需要明确确认后才能卸载。", "confirm-required");
     if (readOnly) throw new LibraryError(409, "只读模式下不卸载。", "read-only");
     const stored = takePlan(planId, "uninstall");
     return withStateLock(stateDirectory, async () => {
       await runOps(stored.ops, { homeDirectory, display, backupGroup: path.join(backupDirectory, `${timestamp(now())}-uninstall`) });
-      const record = { id: createHash("sha1").update(`${now()}:uninstall:${stored.trashId}`).digest("hex").slice(0, 12), type: "uninstall", skillName: stored.skillName, agentId: stored.agentId, trashId: stored.trashId, kind: stored.isLink ? "link" : "real", createdAt: new Date(now()).toISOString() };
+      const record = { id: createHash("sha1").update(`${now()}:uninstall:${stored.trashId}`).digest("hex").slice(0, 12), type: "uninstall", skillName: stored.skillName, agentId: stored.agentId, trashId: stored.trashId, kind: stored.isLink ? "link" : "real", createdAt: new Date(now()).toISOString(), ...provenance(actor) };
       await appendHistory(record);
       // Removing a link by hand is "取消接入": auto-link must not bring it back.
       if (stored.isLink) await onLinksChanged?.({ connected: [], removed: [{ agentId: stored.agentId, skill: stored.linkName }] });

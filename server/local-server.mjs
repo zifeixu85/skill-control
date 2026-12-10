@@ -2552,7 +2552,7 @@ export async function unifiedSkillDiff(leftDirectory, rightDirectory) {
   };
 }
 
-function sanitizeSkillDirectoryName(value) {
+export function sanitizeSkillDirectoryName(value) {
   return String(value || "")
     .normalize("NFKD")
     .toLowerCase()

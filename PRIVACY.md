@@ -54,6 +54,7 @@ Skill Control 在你的电脑上读取各 Agent 的文件，并在本机整理�
 5. **更新**：技能更新会替换技能文件夹（先备份），并更新 `~/.agents/.skill-lock.json` 里对应的一条；插件、`lark-cli`、git 检出和 Agent 软件的更新，运行它们自己的官方命令（如 `claude plugin update`、`lark-cli update`、`git pull --ff-only`、`npm` 安装命令）。
 6. **命令行工具的“预览修复”**（在“连接器与 MCP → 命令行工具”里，也可以从体检进入）：在 `~/.local/bin` 写一个命令启动脚本，或给 Agent 补放行规则；写之前展示改动并备份。
 7. **设置 → Agent 集成**：“安装命令行工具”写入 `~/.local/bin/skill-control`（已有同名文件且不是 Skill Control 写的，就拒绝覆盖）；“装到常用 Agent”把随附的 `skill-control` 技能放进技能库并接入。两者都可以在同一处卸载。
+8. **AI 通过 MCP 做的改动**（`skill-control mcp`，只有你把它接到某个 AI 时才会运行）：接入、取消接入、暂停、恢复、放进技能库、卸载、撤销，走的是和应用相同的步骤（同样备份、记历史、可撤销）；导出只在你指定的文件夹里新建文件，不覆盖。历史里会记下这次改动来自 MCP、AI 客户端报的名字和版本，以及需要你点头的操作里你的原话，都只存在本机的 `~/.agent-skill-manager/history.jsonl`。加 `--read-only` 时不做任何改动。
 
 ### 联网
 
@@ -154,6 +155,7 @@ Except for item 1, auto-link, every change to another agent's folder or configur
 5. **Updates**: a skill update replaces the skill folder (after a backup) and updates its entry in `~/.agents/.skill-lock.json`; plugin, `lark-cli`, git checkout and agent software updates run the tool's own official command (such as `claude plugin update`, `lark-cli update`, `git pull --ff-only` or an `npm` install).
 6. **"Preview fix" for command-line tools** (in 连接器与 MCP → 命令行工具, also reachable from the health check): a launcher script in `~/.local/bin` or a missing allow rule for an agent; the change is shown and backed up first.
 7. **Settings → Agent 集成 (agent integration)**: "install command-line tool" writes `~/.local/bin/skill-control` (an existing file of that name that Skill Control did not write is never overwritten); "install to primary agents" puts the bundled `skill-control` skill into the library and connects it. Both can be removed in the same place.
+8. **Changes an AI makes over MCP** (`skill-control mcp`, which runs only if you connect it to an AI client): linking, unlinking, pausing, resuming, adding to the library, uninstalling and undoing go through the same steps as in the app (same backups, history and undo); export only creates new files in the folder you name and never overwrites. History records that the change came over MCP, the name and version the AI client reports, and, for actions that need your OK, your words, all in `~/.agent-skill-manager/history.jsonl` on this computer only. With `--read-only` nothing is changed.
 
 ### Network access
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { readFile, realpath, stat } from "node:fs/promises";
-import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { createCore } from "./core.mjs";
 
 /**
  * `skill-control`: the library from the command line (v0.3 §4.1), for people and for
@@ -31,6 +31,7 @@ const USAGE = `skill-control —— Skill Control 技能库命令行
   skill-control sync [--dry-run] [--json]                         按自动接入设置接入新技能
   skill-control undo <historyId> [--json]                         撤销一次改动
   skill-control doctor [--json]                                   解释哪些 Agent 看不到哪些技能、为什么
+  skill-control mcp [--read-only]                                 作为 MCP 服务运行（stdio），供 Claude Code、Codex 等 AI 调用
 
 通用选项：--json 输出 JSON；--dry-run 只预览；--read-only 什么都不写（也可设 SKILL_MANAGER_DRY_RUN=1）。
 不联网：远程来源请先下载到临时目录，再用 add。`;
@@ -84,55 +85,6 @@ async function packageVersion() {
   } catch {
     return null;
   }
-}
-
-/** The app's services, assembled like server/manage-routes.mjs does (no HTTP, no network). */
-async function createCore({ readOnly }) {
-  const homeDirectory = homedir();
-  const stateDirectory = path.join(homeDirectory, ".agent-skill-manager");
-  const backupDirectory = path.join(stateDirectory, "backups");
-  const historyFile = path.join(stateDirectory, "history.jsonl");
-  const [{ loadConfig, materializeSkillDirectory }, { createLibraryService }, { createRestoreService }, { readAutoLinkState }, { defaultSearchDirectories, findCommand }] = await Promise.all([
-    import("./local-server.mjs"),
-    import("./library-service.mjs"),
-    import("./restore-service.mjs"),
-    import("./auto-link.mjs"),
-    import("./path-lookup.mjs"),
-  ]);
-  const expand = (value) => (value === "~" ? homeDirectory : value.startsWith("~/") ? path.join(homeDirectory, value.slice(2)) : path.resolve(value));
-  // Primary Agents: the user's choice, else what the app last resolved, else the visible ones.
-  const getConfig = async () => {
-    const config = await loadConfig({ persist: !readOnly });
-    const state = await readAutoLinkState(stateDirectory);
-    return { ...config, primaryAgentIds: config.primaryAgentIds || state.effectivePrimaryAgentIds || config.visibleAgentIds };
-  };
-  const library = createLibraryService({
-    homeDirectory,
-    homes: [homeDirectory],
-    stateDirectory,
-    backupDirectory,
-    historyFile,
-    getConfig,
-    findCommand: async (name) => findCommand(name, await defaultSearchDirectories({ homeDirectory })),
-    readOnly,
-    origin: "cli",
-    autoLink: { disabled: true, noWatch: true },
-  });
-  const restore = createRestoreService({
-    homeDirectory,
-    homes: [homeDirectory],
-    stateDirectory,
-    backupDirectory,
-    historyFile,
-    getScan: async () => {
-      throw new Error("命令行里不能卸载单个 Agent 的技能，请用 unlink 或在应用里操作。");
-    },
-    getAgents: async () => (await getConfig()).agents.map((agent) => ({ ...agent, paths: agent.paths.map(expand) })),
-    materialize: materializeSkillDirectory,
-    onLinksChanged: (changes) => library.afterRestore(changes),
-    readOnly,
-  });
-  return { homeDirectory, stateDirectory, getConfig, library, restore };
 }
 
 // ---------------------------------------------------------------------------
@@ -260,7 +212,8 @@ async function planAndApply(core, input, { flags, readOnly, title }) {
   return { result: { plan: { needsChoice: plan.needsChoice }, results: applied.results, historyId: applied.historyEntry?.id || null, undo: undoHint(applied.historyEntry) }, lines, exitCode: failed ? 1 : 0 };
 }
 
-async function readSkillFolder(folder) {
+/** A folder to add: its real path and the SKILL.md name / description (also used by server/mcp-tools.mjs). */
+export async function readSkillFolder(folder) {
   const directory = path.resolve(folder);
   const info = await stat(directory).catch(() => null);
   if (!info?.isDirectory()) throw new UsageError(`${folder} 不是文件夹。`);
@@ -370,7 +323,7 @@ async function run(parsed, { readOnly }) {
   const { command, positional, flags } = parsed;
   if (flags.version) return { result: { version: await packageVersion() }, lines: [`skill-control ${(await packageVersion()) || ""}`.trim()] };
   if (!command || flags.help || command === "help") return { result: { usage: USAGE }, lines: [USAGE] };
-  const core = await createCore({ readOnly });
+  const core = await createCore({ readOnly, origin: "cli" });
   switch (command) {
     case "status":
       return commandStatus(core, parsed);
@@ -413,6 +366,8 @@ async function run(parsed, { readOnly }) {
 
 /** Runs the CLI; returns the exit code (0 ok, 1 failed, 2 usage, 3 needs a choice). */
 export async function main(argv = process.argv.slice(2), { stdout = process.stdout, stderr = process.stderr, env = process.env } = {}) {
+  // `skill-control mcp`: the MCP server (server/mcp.mjs) owns stdin / stdout from here on.
+  if (argv[0] === "mcp") return (await import("./mcp.mjs")).serve({ argv: argv.slice(1), env, stdout, stderr });
   let parsed;
   try {
     parsed = parseArgs(argv);
