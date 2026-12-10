@@ -1,6 +1,6 @@
 {
   "name": "skill-control",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "description": "Local-first desktop manager for skills shared across AI coding agents.",
   "author": {
     "name": "Skill Control contributors",

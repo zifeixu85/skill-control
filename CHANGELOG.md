@@ -7,6 +7,16 @@
 All notable changes to Skill Control are documented here. The format is based
 on Keep a Changelog and the project follows Semantic Versioning.
 
+## [0.3.5] - 2026-12-10
+
+### Changed
+
+- The desktop app's interface now listens on a fixed loopback address, `http://127.0.0.1:43111`,
+  when that port is free, so other local apps that show local pages in a frame (for example a
+  workbench shell) can find it. If the port is taken the interface uses a random free port as
+  before, and `SKILL_MANAGER_DESKTOP_WEB_PORT` still overrides it. It stays on 127.0.0.1 only;
+  the local service still accepts requests only from the interface's own address.
+
 ## [0.3.4] - 2026-12-09
 
 ### Fixed
