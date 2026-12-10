@@ -153,6 +153,14 @@ When a page on a loopback address (`http://127.0.0.1`, `localhost`, `[::1]`) fra
 - It sends `workbench:ready` (`{v: 1, workbench: "skillcontrol", version, level}`) and `workbench:context`: the current page (`path`, `title`, `module`), plus `object: {kind: "skill", id, title, ref: "skillcontrol:skill:<id>"}` while a skill is open. Changes within 150 ms are merged; an unchanged context is not sent again.
 - On `workbench:refresh` it rescans and keeps the current page and open skill; on `workbench:navigate` (`{object: {ref}}` or `{path: "/skills/<id>" | "/agent/<id>" | "/library" …}`) it opens that skill or page.
 
+For hosting and checks, the interface server (`http://127.0.0.1:43111`) also:
+
+- sends `Content-Security-Policy: frame-ancestors 'self' http://127.0.0.1:* http://localhost:*` on every response, and never `X-Frame-Options`, so only local pages can frame it;
+- answers `GET /health` with `{"ok": true, "id": "skillcontrol", "version", "uptime"}` (`uptime` in seconds): no sign-in, no skill content or paths;
+- answers `GET /api/events?since=<cursor>&limit=<1–100>` with the change history (the same as the MCP tool `list_changes`): `{items: [{id, at, actor, action, object: {kind, id}, summary}], next}`. Without `since` it returns the latest `limit` changes (20 by default); pass `next` back as `since` for newer ones only. Only writes are recorded, never browsing or queries. It accepts loopback, same-origin or Origin-less requests only and reads the local service's endpoint of the same name.
+
+The development interface (`npm run dev:ui`) behaves the same.
+
 ## System requirements
 
 | System | Requirement | Testing |

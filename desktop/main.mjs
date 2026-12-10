@@ -6,6 +6,7 @@ import { createAppUpdater } from "./app-updater.mjs";
 import { copyTextAllowed } from "./copy-text.mjs";
 import { isOwnTopFrame } from "./ipc-guard.mjs";
 import { proxyConfigFromEnv } from "./network-proxy.mjs";
+import { installEmbedHandler } from "./ui-embed.mjs";
 import { chooseWebPort } from "./web-port.mjs";
 import {
   app,
@@ -195,6 +196,12 @@ async function startProductionWebService() {
     outDir,
   });
   webServer = started.server;
+  // A local workbench shell may frame this UI: frame-ancestors on every response, GET /health,
+  // and GET /api/events from the local service (desktop/ui-embed.mjs).
+  installEmbedHandler(webServer, {
+    version: app.getVersion(),
+    eventsUpstream: () => getManagerUrl(),
+  });
   console.info(`[desktop] 本地界面服务已就绪：${MANAGER_HOST}:${started.port}`);
   return new URL(`http://${MANAGER_HOST}:${started.port}`);
 }

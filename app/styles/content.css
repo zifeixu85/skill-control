@@ -99,7 +99,7 @@
 .tree-item small {
   margin-left: auto;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
   font-weight: 400;
 }
@@ -296,7 +296,7 @@
 }
 .afile small {
   grid-column: 2;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 .agent-files .browser-tree {

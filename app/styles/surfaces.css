@@ -74,7 +74,7 @@
   border-radius: 4px;
   padding: 0 4px;
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .code-meta {
@@ -88,7 +88,7 @@
   flex-wrap: wrap;
 }
 .code-meta code {
-  font-size: 11.5px;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 .filetabs {
@@ -99,7 +99,7 @@
 }
 .filetabs button {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   border: 1px solid var(--line);
   background: var(--panel);
   border-radius: 7px;
@@ -137,7 +137,7 @@
   color: var(--danger);
 }
 .safe-note code {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 /* Switch */
@@ -251,7 +251,7 @@
   box-shadow: 0 0 0 1px var(--line-2);
 }
 .copies code {
-  font-size: 11.5px;
+  font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -280,7 +280,7 @@
 }
 .skill-refs .ref-name {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -303,7 +303,7 @@
 .list-names span,
 .list-names button {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   padding: 2px 7px;
   border-radius: 6px;
   background: var(--hover);
@@ -403,6 +403,6 @@
   margin: 0 0 10px;
 }
 .inline-note code {
-  font-size: 11.5px;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }

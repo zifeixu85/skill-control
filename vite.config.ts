@@ -2,6 +2,8 @@ import vinext from "vinext";
 import { defineConfig } from "vite";
 import hostingConfig from "./.openai/hosting.json";
 import { sites } from "./build/sites-vite-plugin";
+import { embedVitePlugin } from "./desktop/ui-embed.mjs";
+import packageJson from "./package.json";
 
 const SITE_CREATOR_PLACEHOLDER_DATABASE_ID =
   "00000000-0000-4000-8000-000000000000";
@@ -48,6 +50,13 @@ export default defineConfig(async () => {
       ? { watch: { useFsEvents: false, usePolling: true } }
       : undefined,
     plugins: [
+      // Same as the packaged UI server: frame-ancestors, GET /health, GET /api/events.
+      embedVitePlugin({
+        version: packageJson.version,
+        eventsUpstream:
+          process.env.NEXT_PUBLIC_SKILL_MANAGER_API_BASE ||
+          `http://127.0.0.1:${process.env.SKILL_MANAGER_PORT || 43110}`,
+      }),
       vinext(),
       sites(),
       cloudflare({

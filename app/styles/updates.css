@@ -59,7 +59,7 @@
   }
 }
 .versions code {
-  font-size: 11.5px;
+  font-size: 12px;
   background: var(--hover);
   border-radius: 5px;
   padding: 0 5px;
@@ -106,7 +106,7 @@
   color: var(--ink-2);
 }
 .steps code {
-  font-size: 11.5px;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 .command {
@@ -182,7 +182,7 @@
   align-items: baseline;
 }
 .change-list code {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 .change-list em {

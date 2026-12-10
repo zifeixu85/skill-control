@@ -34,10 +34,25 @@ Planned as 0.4.0.
   open skill as `skillcontrol:skill:<id>`) to that page's origin only, rescans on
   `workbench:refresh` without losing the page, and opens a skill or page on `workbench:navigate`.
   Nothing is sent when the app is not embedded.
+- For workbench shells (workbench spec levels 1–3): the interface server answers `GET /health`
+  with `{ ok, id: "skillcontrol", version, uptime }` (no sign-in, no content), and
+  `GET /api/events?since=&limit=` with the change history as events
+  (`{ items: [{ id, at, actor, action, object: { kind, id }, summary }], next }`, the same as
+  `list_changes`; the local service has the same endpoint). Only loopback, same-origin or
+  Origin-less requests are served. `npm run dev:ui` behaves the same.
 
 ### Changed
 
 - The command-line tool and the MCP server share one in-process core (`server/core.mjs`).
+- Every response of the interface server carries
+  `Content-Security-Policy: frame-ancestors 'self' http://127.0.0.1:* http://localhost:*` and no
+  `X-Frame-Options`, so only local pages can frame the interface.
+- No visible text is smaller than 12 px any more (badges, avatar letters, chart axes, tags and
+  notes were 9–11.5 px; small avatars grew by 2 px). The collapsed sidebar's count dots hide the
+  number instead of shrinking it to 0 px. The window uses `height: 100%` instead of `100vh`.
+- `list_changes` events always have an `object`: the change itself (`kind: "change"`) when no
+  skill is named.
+- `workbench:ready` reports level 3.
 
 ## [0.3.5] - 2026-12-10
 

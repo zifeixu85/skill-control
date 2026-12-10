@@ -151,6 +151,14 @@ args = ["mcp"]
 - 发出 `workbench:ready`（`{v: 1, workbench: "skillcontrol", version, level}`），以及 `workbench:context`：当前页面（`path`、`title`、`module`），打开某个技能时带上 `object: {kind: "skill", id, title, ref: "skillcontrol:skill:<id>"}`。150 毫秒内的变化合并成一条，没变不重发。
 - 收到 `workbench:refresh` 时重新扫描，停留的页面和打开的技能保持不变；收到 `workbench:navigate`（`{object: {ref}}` 或 `{path: "/skills/<id>" | "/agent/<id>" | "/library" …}`）时打开对应的技能或页面。
 
+界面服务（`http://127.0.0.1:43111`）另外提供这些，方便外壳托管和检查：
+
+- 每个响应都带 `Content-Security-Policy: frame-ancestors 'self' http://127.0.0.1:* http://localhost:*`，不发 `X-Frame-Options`：只有本机页面能嵌入。
+- `GET /health` 返回 `{"ok": true, "id": "skillcontrol", "version", "uptime"}`（`uptime` 单位是秒），不需要登录，不含任何技能内容或路径。
+- `GET /api/events?since=<游标>&limit=<1–100>` 返回改动记录（和 MCP 的 `list_changes` 相同）：`{items: [{id, at, actor, action, object: {kind, id}, summary}], next}`。不带 `since` 时给最近的 `limit` 条（默认 20），之后把 `next` 传回 `since` 只拿更新的。只记写入，浏览和查询不算；只接受本机、同源或不带 Origin 的请求，数据来自本地服务的同名接口。
+
+用 `npm run dev:ui` 开发时，开发界面也是一样的行为。
+
 ## 系统要求
 
 | 系统 | 要求 | 测试情况 |

@@ -17,12 +17,12 @@ import { MAIN_PAGES, PAGE_TITLES, type MainPage, type PageId } from "./navigatio
 
 export const WORKBENCH_ID = "skillcontrol";
 /**
- * The level reported in workbench:ready; keep it equal to the host's manifest for this app. This
- * build publishes context (L2) and ships MCP tools (server/mcp.mjs, L3), but a host's checker
- * measures L0 until the L1 items are in: a JSON health endpoint and `frame-ancestors` on the UI
- * server, and no `100vh` in the styles. Raise it together with the manifest.
+ * The level reported in workbench:ready; keep it equal to the host's manifest for this app.
+ * L1: the UI server answers GET /health, sends `frame-ancestors` and no X-Frame-Options
+ * (desktop/ui-embed.mjs), and the page has no text under 12 px and no `100vh`. L2: this bridge.
+ * L3: MCP tools with tiers (server/mcp.mjs) and GET /api/events (server/change-events.mjs).
  */
-export const WORKBENCH_LEVEL = 0;
+export const WORKBENCH_LEVEL = 3;
 export const CONTEXT_TYPE = "workbench:context";
 export const READY_TYPE = "workbench:ready";
 export const REFRESH_TYPE = "workbench:refresh";

@@ -65,6 +65,7 @@ import { planTargetWrites, publicAction, publicPlan } from "./sync-targets.mjs";
 import { copySkillTree } from "./skill-copy.mjs";
 import { errorCode } from "./plan-store.mjs";
 import { scrubTokens } from "./redact.mjs";
+import { parseEventsQuery, readChangeEvents } from "./change-events.mjs";
 import { DEFAULT_LIBRARY_SETTINGS, mergeLibrarySettings, normalizeLibrarySettings } from "./library-settings.mjs";
 
 export { compareVersions } from "./skill-status.mjs";
@@ -3191,6 +3192,7 @@ const SAME_SITE_ONLY_ROUTES = new Set([
   "/api/agents/discover",
   "/api/agents/acknowledge",
   "/api/secrets",
+  "/api/events",
   ...INSIGHT_ROUTES,
   ...MANAGE_ROUTES,
 ]);
@@ -3574,6 +3576,16 @@ export async function handleRequest(request, response) {
         { ok: true, service: "Skill Control local service" },
         origin,
       );
+      return;
+    }
+    // Workbench event stream (spec INT-L3-06): the change history, as list_changes returns it.
+    if (request.method === "GET" && requestUrl.pathname === "/api/events") {
+      const query = parseEventsQuery(requestUrl.searchParams);
+      if (query.error) {
+        jsonResponse(response, 400, { error: query.error, code: "invalid-request" }, origin);
+        return;
+      }
+      jsonResponse(response, 200, await readChangeEvents(HISTORY_FILE, query), origin);
       return;
     }
     if (request.method === "GET" && requestUrl.pathname === "/api/config") {

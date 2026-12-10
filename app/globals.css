@@ -167,6 +167,13 @@ figure {
   margin: 0;
 }
 
+/* The browser default for these is "smaller" (under 12 px from 14 px text); 12 px is the floor. */
+small,
+sub,
+sup {
+  font-size: 12px;
+}
+
 button,
 input,
 select,

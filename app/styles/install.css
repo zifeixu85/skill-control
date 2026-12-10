@@ -57,7 +57,7 @@
 }
 .scope-agent em {
   font-style: normal;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--accent);
   background: var(--accent-wash);
   border-radius: 999px;
@@ -156,7 +156,7 @@
 }
 .int-agent em {
   font-style: normal;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 .int-agent.on em {
@@ -205,7 +205,7 @@
   overflow-wrap: anywhere;
 }
 .int-example span {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -256,7 +256,7 @@
 }
 .it-how .tier-name {
   flex: none;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .install-steps summary {
   cursor: pointer;
@@ -320,7 +320,7 @@
   color: var(--ink-3);
 }
 .plan-row-step code {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 /* Long plan reviews keep 取消 / 确认 in reach. */
@@ -387,7 +387,7 @@
   white-space: nowrap;
 }
 .skill-diff-file small {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-2);
 }
 .skill-diff-file:hover {

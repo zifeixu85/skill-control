@@ -207,7 +207,7 @@
 .member em {
   font-style: normal;
   color: var(--ink-3);
-  font-size: 11.5px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .quote {
