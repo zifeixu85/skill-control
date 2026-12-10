@@ -6,6 +6,7 @@ import { createAppUpdater } from "./app-updater.mjs";
 import { copyTextAllowed } from "./copy-text.mjs";
 import { isOwnTopFrame } from "./ipc-guard.mjs";
 import { proxyConfigFromEnv } from "./network-proxy.mjs";
+import { chooseWebPort } from "./web-port.mjs";
 import {
   app,
   BrowserWindow,
@@ -190,7 +191,7 @@ async function startProductionWebService() {
     : path.join(PROJECT_DIRECTORY, "dist");
   const started = await startProdServer({
     host: MANAGER_HOST,
-    port: PRODUCTION_WEB_PORT,
+    port: await chooseWebPort(PRODUCTION_WEB_PORT, { host: MANAGER_HOST }),
     outDir,
   });
   webServer = started.server;
