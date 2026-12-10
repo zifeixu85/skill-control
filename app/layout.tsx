@@ -24,6 +24,7 @@ export const metadata: Metadata = {
   title: "Skill Control — 本地技能管理器",
   description:
     "在一个地方查看和整理 Codex、Claude Code、WorkBuddy 等 Agent 的技能、插件、专家和 MCP 配置。",
+  icons: { icon: "/favicon.svg" },
 };
 
 export const viewport: Viewport = {
