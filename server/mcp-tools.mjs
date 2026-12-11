@@ -5,6 +5,7 @@ import { readSkillFolder } from "./cli.mjs";
 import { compactHomePath } from "./fs-safe.mjs";
 import { contentHash } from "./fs-links.mjs";
 import { assertSafeWrite } from "./home-guard.mjs";
+import { createOpsHandlers, createOpsServices, opsToolDefinitions } from "./mcp-ops-tools.mjs";
 
 /**
  * The MCP tools (server/mcp.mjs). Every tool reuses the app's own code paths: the scan the
@@ -14,11 +15,12 @@ import { assertSafeWrite } from "./home-guard.mjs";
  * exported archive (never over an existing file).
  *
  * Tiers (`_meta["workbench/tier"]`):
- * - read: looks only. Previews (`plan_*`) are read too: they write nothing and return a ticket.
- * - write: takes effect at once and is undone from history (`plan_undo_change` → `undo_change`).
- * - confirm: needs the user's own words in `confirmation`; deleting and undoing are two steps
- *   (preview for a ticket, then apply with the ticket).
- * Settings, updates and replacing a library skill with other content stay in the app.
+ * - read: looks only. Previews (`plan_*`) are read too and optional: they write nothing.
+ * - write: takes effect at once when the user asks, and is undone from history (undo_change).
+ *   Uninstalling moves real folders to Skill Control's trash, so it is a write too.
+ * A user's explicit request is the go-ahead; nothing here needs a second confirmation. Updates,
+ * plugins, connectors and usage are in mcp-ops-tools.mjs. Settings and replacing a library
+ * skill with other content stay in the app.
  */
 
 export { skillIdFor, skillRef, WORKBENCH_ID } from "./change-events.mjs";
@@ -78,26 +80,16 @@ function agentList(args, key, { required = false } = {}) {
   return [...new Set(value)];
 }
 
-/** The user's own words for a confirm-tier call; the caller must have asked first. */
-function confirmation(args) {
-  const value = str(args, "confirmation", { required: true, max: 500 });
-  if (value.trim().length < 1) throw new ToolError('"confirmation" must quote what the user said.');
-  return value.trim();
-}
-
 // ---------------------------------------------------------------------------
 // Tool table
 
 const SKILL_ARG = { type: "string", description: "Skill id (from list_skills), object ref skillcontrol:skill:<id>, or skill name." };
 const AGENT_ARG = { type: "string", description: "Agent id (from list_agents), e.g. codex, claude." };
 const AGENTS_ARG = { type: "array", items: { type: "string" }, description: "Agent ids (from list_agents)." };
-const TICKET_ARG = { type: "string", description: "The ticket a plan_* preview returned (valid 10 minutes, once)." };
-const CONFIRMATION_ARG = { type: "string", description: "The user's own words agreeing to exactly this action (ask first; never invent it)." };
 
 const TIERS = {
   read: { readOnlyHint: true, destructiveHint: false },
   write: { readOnlyHint: false, destructiveHint: false },
-  confirm: { readOnlyHint: false, destructiveHint: true },
 };
 
 function tool(name, tier, title, description, properties = {}, required = [], hints = {}) {
@@ -111,7 +103,7 @@ function tool(name, tier, title, description, properties = {}, required = [], hi
   };
 }
 
-export const TOOL_DEFINITIONS = [
+const BASE_TOOL_DEFINITIONS = [
   tool("get_overview", "read", "Skill overview", "Counts across all Agents: skills, conflicts, incomplete installs, duplicates, the shared skill library and auto-link settings."),
   tool("list_agents", "read", "List Agents", "AI coding Agents Skill Control manages (Codex, Claude Code, …): id, name, whether primary, skill count, skill folders and how each reaches the shared library.", {}),
   tool(
@@ -147,14 +139,14 @@ export const TOOL_DEFINITIONS = [
     "list_changes",
     "read",
     "List changes",
-    "The change history (installs, links, pauses, uninstalls, undos — by the app, the CLI, auto-link or AI), oldest first after the cursor. Pass `next` back as `since` to get only newer changes. Each change id can be undone with plan_undo_change.",
+    "The change history (installs, links, pauses, uninstalls, undos — by the app, the CLI, auto-link or AI), oldest first after the cursor. Pass `next` back as `since` to get only newer changes. Each change id can be undone with undo_change.",
     { since: { type: "string", description: "Cursor from a previous call's `next`." }, limit: { type: "integer", minimum: 1, maximum: CHANGES_MAX, description: `Default ${CHANGES_DEFAULT}.` } },
   ),
   tool(
     "plan_uninstall_skill",
     "read",
     "Preview uninstalling a skill from an Agent",
-    "Step 1 of 2. Shows what uninstalling a skill from one Agent would do (remove the link, or move the folder to Skill Control's trash) and which other Agents lose it too. Writes nothing; returns a ticket for uninstall_skill. Show the preview to the user before asking.",
+    "Optional preview: what uninstalling a skill from one Agent would do (remove the link, or move the folder to Skill Control's trash) and which other Agents lose it too. Writes nothing. Use it when the user wants to see first; uninstall_skill does not need it.",
     { skill: SKILL_ARG, agent: AGENT_ARG },
     ["skill", "agent"],
   ),
@@ -162,7 +154,7 @@ export const TOOL_DEFINITIONS = [
     "plan_undo_change",
     "read",
     "Preview undoing a change",
-    "Step 1 of 2. Shows what undoing a change from list_changes would restore, and conflicts (paths changed since). Writes nothing; returns a ticket for undo_change. Conflicting units are skipped unless listed in `units`.",
+    "Optional preview: what undoing a change from list_changes would restore, and conflicts (paths changed since). Writes nothing. undo_change does not need it.",
     { change: { type: "string", description: "Change id from list_changes (or a write tool's changeId)." }, units: { type: "array", items: { type: "string" }, description: "Unit ids to undo (default: all without conflicts)." } },
     ["change"],
   ),
@@ -170,7 +162,7 @@ export const TOOL_DEFINITIONS = [
     "link_skill",
     "write",
     "Connect a library skill to Agents",
-    "Makes a skill in the shared library (~/.agents/skills) visible to Agents: a link, a copy, or the Agent's config, per Agent. Default: the primary Agents. Recorded in history; undo with plan_undo_change.",
+    "Makes a skill in the shared library (~/.agents/skills) visible to Agents: a link, a copy, or the Agent's config, per Agent. Default: the primary Agents. Recorded in history; undo with undo_change.",
     { skill: SKILL_ARG, agents: { ...AGENTS_ARG, description: "Agent ids (default: primary Agents)." } },
     ["skill"],
   ),
@@ -178,47 +170,49 @@ export const TOOL_DEFINITIONS = [
     "unlink_skill",
     "write",
     "Disconnect a library skill from Agents",
-    "Removes the links that let these Agents see a library skill (the library copy stays; auto-link will not reconnect them). Recorded in history; undo with plan_undo_change.",
+    "Removes the links that let these Agents see a library skill (the library copy stays; auto-link will not reconnect them). Recorded in history; undo with undo_change.",
     { skill: SKILL_ARG, agents: AGENTS_ARG },
     ["skill", "agents"],
     { destructiveHint: true },
   ),
-  tool("pause_skill", "write", "Pause a skill", "Turns a library skill off in every Agent that can see it, without deleting it. Undo with resume_skill or plan_undo_change.", { skill: SKILL_ARG }, ["skill"]),
+  tool("pause_skill", "write", "Pause a skill", "Turns a library skill off in every Agent that can see it, without deleting it. Undo with resume_skill or undo_change.", { skill: SKILL_ARG }, ["skill"]),
   tool("resume_skill", "write", "Resume a paused skill", "Turns a paused skill back on where pause_skill turned it off.", { skill: SKILL_ARG }, ["skill"]),
   tool(
     "add_skill",
     "write",
     "Add a skill folder to the library",
-    "Copies a local folder containing SKILL.md (with name and description) into the shared library and connects it to Agents (default: the primary Agents; [] for none). Never replaces a different skill of the same name. Recorded in history; undo with plan_undo_change.",
+    "Copies a local folder containing SKILL.md (with name and description) into the shared library and connects it to Agents (default: the primary Agents; [] for none). Never replaces a different skill of the same name. Recorded in history; undo with undo_change.",
     { folder: { type: "string", description: "Absolute path of the skill folder." }, name: { type: "string", description: "Folder name in the library (default: the SKILL.md name)." }, agents: { ...AGENTS_ARG, description: "Agent ids to connect (default: primary Agents; [] for none)." } },
     ["folder"],
   ),
   tool(
     "export_skill",
-    "confirm",
+    "write",
     "Export a skill as an archive",
-    "Writes one Agent's copy of a skill as a .skill or .zip archive into an existing folder (never over an existing file). Not undone from history, so ask the user first and pass their words.",
-    { skill: SKILL_ARG, agent: AGENT_ARG, directory: { type: "string", description: "Absolute path of an existing folder." }, format: { type: "string", enum: ["skill", "zip"] }, confirmation: CONFIRMATION_ARG },
-    ["skill", "directory", "confirmation"],
-    { destructiveHint: false },
+    "Writes one Agent's copy of a skill as a .skill or .zip archive into an existing folder (a new file; never over an existing one).",
+    { skill: SKILL_ARG, agent: AGENT_ARG, directory: { type: "string", description: "Absolute path of an existing folder." }, format: { type: "string", enum: ["skill", "zip"] } },
+    ["skill", "directory"],
   ),
   tool(
     "uninstall_skill",
-    "confirm",
+    "write",
     "Uninstall a skill from an Agent",
-    "Step 2 of 2: carries out a plan_uninstall_skill ticket. Links are removed; real folders go to Skill Control's trash (restorable). Needs the user's own words.",
-    { ticket: TICKET_ARG, confirmation: CONFIRMATION_ARG },
-    ["ticket", "confirmation"],
+    "Uninstalls a skill from one Agent when the user asks: links are removed, real folders go to Skill Control's trash. Recorded in history; undo with undo_change. Reports which other Agents lost it too.",
+    { skill: SKILL_ARG, agent: AGENT_ARG },
+    ["skill", "agent"],
+    { destructiveHint: true },
   ),
   tool(
     "undo_change",
-    "confirm",
+    "write",
     "Undo a change",
-    "Step 2 of 2: carries out a plan_undo_change ticket. What it overwrites is backed up first, and the undo is itself a change that can be undone. Needs the user's own words.",
-    { ticket: TICKET_ARG, confirmation: CONFIRMATION_ARG },
-    ["ticket", "confirmation"],
+    "Undoes a change from list_changes (or a write tool's changeId) when the user asks. What it overwrites is backed up first; units whose paths changed since are skipped unless listed in `units`. The undo is itself a change that can be undone.",
+    { change: { type: "string", description: "Change id from list_changes (or a write tool's changeId)." }, units: { type: "array", items: { type: "string" }, description: "Unit ids to undo (default: all without conflicts)." } },
+    ["change"],
   ),
 ];
+
+export const TOOL_DEFINITIONS = [...BASE_TOOL_DEFINITIONS, ...opsToolDefinitions(DATA_NOTE)];
 
 // ---------------------------------------------------------------------------
 // Handlers
@@ -246,7 +240,7 @@ export function createScanCache(load, { ttlMs = SCAN_TTL_MS, now = () => Date.no
  * `core` from server/core.mjs (origin "mcp"), `scans` from createScanCache, `getActor()` →
  * { client } of the connected MCP client, `readOnly` hides write and confirm tools.
  */
-export function createTools({ core, scans, getActor = () => ({}), readOnly = false }) {
+export function createTools({ core, scans, getActor = () => ({}), readOnly = false, ops = null }) {
   const homeDirectory = core.homeDirectory;
   const display = (value) => (value ? compactHomePath(value, [homeDirectory]) : null);
   const expand = (value) => (value === "~" ? homeDirectory : value?.startsWith("~/") ? path.join(homeDirectory, value.slice(2)) : value);
@@ -254,6 +248,8 @@ export function createTools({ core, scans, getActor = () => ({}), readOnly = fal
   const afterWrite = () => scans.invalidate();
   let local = null;
   const server = async () => (local ||= await import("./local-server.mjs"));
+  let opsServices = null;
+  const getOps = () => (opsServices ||= ops ? Promise.resolve(ops) : createOpsServices({ core, scans }));
 
   async function findSkill(args) {
     const raw = str(args, "skill", { required: true, max: 200 });
@@ -311,7 +307,7 @@ export function createTools({ core, scans, getActor = () => ({}), readOnly = fal
     return {
       done: applied.results.every((item) => item.status === "applied"),
       results: applied.results.map((item) => ({ title: item.title, status: item.status, ...(item.agentId ? { agent: item.agentId } : {}), ...(item.error ? { error: item.error } : {}) })),
-      ...(changeId ? { changeId, undo: `plan_undo_change { "change": "${changeId}" }` } : {}),
+      ...(changeId ? { changeId, undo: `undo_change { "change": "${changeId}" }` } : {}),
     };
   }
 
@@ -449,7 +445,6 @@ export function createTools({ core, scans, getActor = () => ({}), readOnly = fal
       const { skill } = await findSkill(args);
       const plan = await core.restore.planUninstall({ skillId: skill.id, agentId });
       return {
-        ticket: plan.planId,
         skill: { id: skill.id, ref: skillRef(skill.id), name: skill.name },
         agent: agentId,
         kind: plan.kind,
@@ -457,7 +452,6 @@ export function createTools({ core, scans, getActor = () => ({}), readOnly = fal
         alsoAffects: plan.alsoAffects,
         ...(plan.warning ? { warning: plan.warning } : {}),
         expiresAt: plan.expiresAt,
-        next: "Show these steps to the user. Only after they agree, call uninstall_skill with this ticket and their words as confirmation.",
       };
     },
 
@@ -467,13 +461,11 @@ export function createTools({ core, scans, getActor = () => ({}), readOnly = fal
       if (units !== null && (!Array.isArray(units) || units.length > 200 || !units.every((unit) => typeof unit === "string" && unit.length <= 300))) throw new ToolError('"units" must be a list of unit ids.');
       const plan = await core.restore.planRestore({ historyId, select: units });
       return {
-        ticket: plan.planId,
         change: historyId,
         ...(plan.units ? { units: plan.units } : { steps: plan.steps }),
         warnings: plan.warnings || [],
         ...(plan.message ? { message: plan.message } : {}),
         ...(plan.expiresAt ? { expiresAt: plan.expiresAt } : {}),
-        ...(plan.planId ? { next: "Show this to the user. Only after they agree, call undo_change with this ticket and their words as confirmation." } : {}),
       };
     },
 
@@ -524,7 +516,6 @@ export function createTools({ core, scans, getActor = () => ({}), readOnly = fal
     },
 
     async export_skill(args) {
-      confirmation(args);
       const directory = str(args, "directory", { required: true, max: 1024 });
       const format = str(args, "format", { pattern: /^(skill|zip)$/u }) || "skill";
       const agentId = str(args, "agent", { pattern: AGENT_ID });
@@ -546,21 +537,35 @@ export function createTools({ core, scans, getActor = () => ({}), readOnly = fal
     },
 
     async uninstall_skill(args) {
-      const words = confirmation(args);
-      const ticket = str(args, "ticket", { required: true, max: 80 });
-      const applied = await core.restore.applyUninstall({ planId: ticket, confirm: true, actor: actor({ confirmation: words }) });
+      const agentId = str(args, "agent", { required: true, pattern: AGENT_ID });
+      const { skill } = await findSkill(args);
+      const plan = await core.restore.planUninstall({ skillId: skill.id, agentId });
+      const applied = await core.restore.applyUninstall({ planId: plan.planId, confirm: true, actor: actor() });
       afterWrite();
       const changeId = applied.historyEntry?.id || null;
-      return { done: true, trashId: applied.trashId, changeId, undo: changeId ? `plan_undo_change { "change": "${changeId}" }` : null };
+      return {
+        done: true,
+        skill: skill.name,
+        agent: agentId,
+        kind: plan.kind,
+        ...(plan.alsoAffects?.length ? { alsoAffects: plan.alsoAffects } : {}),
+        ...(applied.trashId ? { trashId: applied.trashId } : {}),
+        changeId,
+        undo: changeId ? `undo_change { "change": "${changeId}" }` : null,
+      };
     },
 
     async undo_change(args) {
-      const words = confirmation(args);
-      const ticket = str(args, "ticket", { required: true, max: 80 });
-      const applied = await core.restore.applyRestore({ planId: ticket, confirm: true, actor: actor({ confirmation: words }) });
+      const historyId = str(args, "change", { required: true, pattern: HISTORY_ID });
+      const units = args?.units === undefined ? null : args.units;
+      if (units !== null && (!Array.isArray(units) || units.length > 200 || !units.every((unit) => typeof unit === "string" && unit.length <= 300))) throw new ToolError('"units" must be a list of unit ids.');
+      const plan = await core.restore.planRestore({ historyId, select: units });
+      if (!plan.planId) return { done: false, change: historyId, message: plan.message || "Nothing to undo.", warnings: plan.warnings || [] };
+      const applied = await core.restore.applyRestore({ planId: plan.planId, confirm: true, actor: actor() });
       afterWrite();
-      return { done: true, restored: applied.restoredUnits || applied.restored || [], changeId: applied.historyEntry?.id || null };
+      return { done: true, change: historyId, restored: applied.restoredUnits || applied.restored || [], warnings: plan.warnings || [], changeId: applied.historyEntry?.id || null };
     },
+    ...createOpsHandlers({ getOps, onWrite: afterWrite }),
   };
 
   const visible = readOnly ? TOOL_DEFINITIONS.filter((definition) => definition._meta["workbench/tier"] === "read") : TOOL_DEFINITIONS;

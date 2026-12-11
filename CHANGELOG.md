@@ -14,21 +14,27 @@ Planned as 0.4.0.
 ### Added
 
 - An MCP server (stdio, protocol 2025-06-18) so AI clients such as Claude Code and Codex can look
-  at and organize skills: `skill-control mcp`, or `server/mcp.mjs` run with the app's runtime
-  (`ELECTRON_RUN_AS_NODE=1`) or with Node.js from source. It works without the app open and never
-  goes online. 16 tools in three tiers, marked with `_meta["workbench/tier"]` and the standard
+  at and organize skills, plugins and MCP servers, and check and update agent software and skills:
+  `skill-control mcp`, or `server/mcp.mjs` run with the app's runtime (`ELECTRON_RUN_AS_NODE=1`)
+  or with Node.js from source. It works without the app open; only update checks and updates go
+  online. 22 tools in two tiers, marked with `_meta["workbench/tier"]` and the standard
   `readOnlyHint` / `destructiveHint` annotations:
   - read: `get_overview`, `list_agents`, `list_skills`, `get_skill`, `read_skill_file`,
-    `list_changes` (recent changes with a cursor), and the previews `plan_uninstall_skill`,
-    `plan_undo_change`;
-  - write (run at once, recorded, undoable): `link_skill`, `unlink_skill`, `pause_skill`,
-    `resume_skill`, `add_skill` (never replaces different content already in the library);
-  - confirm (need the user's words as `confirmation`; uninstall and undo also need a preview's
-    `ticket`): `export_skill`, `uninstall_skill`, `undo_change`.
-  Writes reuse the app's library plans and restore service, so backups, history and undo are the
-  same as in the app. `--read-only` (or `SKILL_CONTROL_READ_ONLY=1`) offers the read tools only.
+    `list_changes` (recent changes with a cursor), the optional previews `plan_uninstall_skill`,
+    `plan_undo_change`, and `list_agent_versions`, `list_skill_updates` (`check: true` checks
+    online), `list_integrations` (plugins, connectors, MCP servers; secret field names only),
+    `get_usage`;
+  - write (run when the user asks, recorded, undoable; no preview or quoted confirmation):
+    `link_skill`, `unlink_skill`, `pause_skill`, `resume_skill`, `add_skill` (never replaces
+    different content already in the library), `export_skill`, `uninstall_skill` (real folders go
+    to the trash), `undo_change`, `update_agent` (the verified one-click command the app uses, or
+    opens a desktop app so it updates itself), `update_skill` (stops to ask on local edits).
+  Writes reuse the app's library plans, restore and update services, so backups, history and undo
+  are the same as in the app. `--read-only` (or `SKILL_CONTROL_READ_ONLY=1`) offers the read tools
+  only.
+- One-click update for Hermes Agent: its own `hermes update` when the `hermes` launcher is found.
 - History entries now say who made a change: `origin: "mcp"` for MCP, plus `actor` with the AI
-  client's reported name and version and, for confirm tools, the user's words.
+  client's reported name and version.
 - Embedding in a local workbench shell (optional): when a loopback page frames the interface, it
   posts `workbench:ready` and `workbench:context` (the current page and, on the skills page, the
   open skill as `skillcontrol:skill:<id>`) to that page's origin only, rescans on

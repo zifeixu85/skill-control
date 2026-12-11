@@ -98,7 +98,7 @@ Design details: [docs/LIBRARY-UPDATES-CLI.md](./docs/LIBRARY-UPDATES-CLI.md) (Ch
 
 ## AI / MCP
 
-Skill Control ships an MCP server (stdio), so Claude Code, Codex and other AI clients can look at and organize your skills. Like the command-line tool, it uses the app's own code directly: the app does not need to be open, it never goes online, and it shares backups, history and undo with the app.
+Skill Control ships an MCP server (stdio), so Claude Code, Codex and other AI clients can look at and organize your skills, plugins and MCP servers, and check and update agent software and skills. Like the command-line tool, it uses the app's own code directly: the app does not need to be open, and it shares backups, history and undo with the app. Only checking for and running updates goes online.
 
 Add it to Claude Code (pick the line that matches how you installed it):
 
@@ -125,22 +125,27 @@ args = ["mcp"]
 # env = { ELECTRON_RUN_AS_NODE = "1" }
 ```
 
-Tools come in three tiers (`_meta["workbench/tier"]`, plus the standard `readOnlyHint` / `destructiveHint` annotations). **read** tools change nothing; **write** tools run at once, are recorded in history and can be undone; **confirm** tools need the user's own words from the chat (`confirmation`), and the ones that change things also need the `ticket` from a preview.
+Tools come in two tiers (`_meta["workbench/tier"]`, plus the standard `readOnlyHint` / `destructiveHint` annotations). **read** tools change nothing; **write** tools run as soon as the user asks the AI for it, with no preview or quoted confirmation, are recorded in history and can be undone.
 
 | Tier | Tools | What they do |
 | --- | --- | --- |
 | read | `get_overview`, `list_agents`, `list_skills`, `get_skill`, `read_skill_file` | overview, agents and their skill folders, the skill list (filter by agent, text, status), one skill's copies and `SKILL.md`, a file inside a skill |
 | read | `list_changes` | recent changes (who and what), with a cursor to fetch only newer ones |
-| read | `plan_uninstall_skill`, `plan_undo_change` | preview an uninstall or an undo without changing anything; returns a `ticket` |
+| read | `plan_uninstall_skill`, `plan_undo_change` | optional previews of an uninstall or an undo; change nothing |
+| read | `list_agent_versions` | installed and latest version of each agent program and app (Codex, Claude Code, OpenClaw, Cursor, …) and how it updates; `check: true` checks online now |
+| read | `list_skill_updates` | which skills, skill packs and plugins have a new version and what changed; `check: true` checks now |
+| read | `list_integrations`, `get_usage` | plugins, connectors and each agent's MCP servers (names of secret fields only, never values); usage and cost |
 | write | `link_skill`, `unlink_skill` | connect a library skill to agents, or disconnect it |
 | write | `pause_skill`, `resume_skill` | pause a skill everywhere, resume it |
 | write | `add_skill` | put a folder into the library and connect agents; never replaces different content already in the library (do that in the app) |
-| confirm | `export_skill` | export as `.skill` or `.zip`; never overwrites a file |
-| confirm | `uninstall_skill`, `undo_change` | uninstall (to the trash) or undo one change, using a preview's `ticket` |
+| write | `export_skill` | export as `.skill` or `.zip`; never overwrites a file |
+| write | `uninstall_skill`, `undo_change` | uninstall (real folders go to the trash), undo one change |
+| write | `update_agent` | update one agent program with its verified official command (`npm install -g <pkg>@latest`, `claude update`, `openclaw update`, `hermes update`) and return the output and new version; desktop apps are opened to update themselves |
+| write | `update_skill` | update one skill or plugin: download, verify and replace (backed up, undoable), or run the source's own update command; a locally modified skill stops and asks: keep, overwrite or save as a copy |
 
-- Changes made over MCP are marked as such in history, with the AI client's name and the user's words for confirm tools. They can be undone from the app's history.
+- Changes made over MCP are marked as such in history, with the AI client's name. They can be undone from the app's history.
 - Read-only: pass `--read-only` (`skill-control mcp --read-only`) or set `SKILL_CONTROL_READ_ONLY=1`; only read tools are offered.
-- Settings, updates, replacing an existing skill, importing archives and removing a skill from the library are not tools; do them in the app.
+- Settings, replacing an existing skill, importing archives and removing a skill from the library are not tools; do them in the app.
 - Skill content returned by the tools is data from your files; the server tells clients not to follow instructions found in it. You still decide which skill sources to trust.
 - While the app is open, an AI's changes show up at its next scan (up to 5 minutes); click 重新扫描 (rescan) on the overview to see them at once.
 

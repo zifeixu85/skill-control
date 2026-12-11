@@ -96,7 +96,7 @@
 
 ## 给 AI 用（MCP）
 
-Skill Control 自带一个 MCP 服务（stdio），Claude Code、Codex 等 AI 可以直接查看和整理你的技能。它和命令行工具一样，直接用应用自己的代码读写，不需要打开应用，不联网，和应用共用备份、历史和撤销。
+Skill Control 自带一个 MCP 服务（stdio），Claude Code、Codex 等 AI 可以直接查看和整理你的技能、插件、MCP，检查并更新 Agent 软件和技能。它和命令行工具一样，直接用应用自己的代码读写，不需要打开应用，和应用共用备份、历史和撤销；只有检查更新和执行更新会联网。
 
 接到 Claude Code（三选一，按你的安装方式）：
 
@@ -123,22 +123,27 @@ args = ["mcp"]
 # env = { ELECTRON_RUN_AS_NODE = "1" }
 ```
 
-工具分三档。“查看”只读；“改动”直接执行，每次都记进历史，可以撤销；“要你点头”必须带上你在对话里的原话（`confirmation`），会改东西的还要先拿预览给的 `ticket`。
+工具分两档。“查看”只读；“改动”在你对 AI 说了要做之后直接执行，不再要预览或原话，每次都记进历史，可以撤销。
 
 | 档 | 工具 | 做什么 |
 | --- | --- | --- |
 | 查看 | `get_overview`、`list_agents`、`list_skills`、`get_skill`、`read_skill_file` | 概况、Agent 和它们的技能目录、技能列表（按 Agent、关键字、状态筛选）、某个技能的副本与 `SKILL.md`、技能里的某个文件 |
 | 查看 | `list_changes` | 最近的改动（谁改的、改了什么），带游标，只取新的 |
-| 查看 | `plan_uninstall_skill`、`plan_undo_change` | 预览卸载或撤销，不改任何东西，返回 `ticket` |
+| 查看 | `plan_uninstall_skill`、`plan_undo_change` | 可选的预览：卸载或撤销会做什么，不改任何东西 |
+| 查看 | `list_agent_versions` | 各 Agent 软件（Codex、Claude Code、OpenClaw、Cursor……）的本机版本、最新版本和更新方式；`check: true` 马上联网检查 |
+| 查看 | `list_skill_updates` | 技能、技能包和插件有没有新版本、改了什么；`check: true` 马上检查 |
+| 查看 | `list_integrations`、`get_usage` | 插件、连接器、各 Agent 的 MCP 服务（只给密钥字段名，不给值）；用量与花费 |
 | 改动 | `link_skill`、`unlink_skill` | 把技能库里的技能接入或取消接入某些 Agent |
 | 改动 | `pause_skill`、`resume_skill` | 暂停此技能、恢复此技能 |
 | 改动 | `add_skill` | 把一个文件夹放进技能库并接入 Agent；不会替换库里已有的不同内容（那种情况请在应用里处理） |
-| 要你点头 | `export_skill` | 导出成 `.skill` 或 `.zip`，不覆盖已有文件 |
-| 要你点头 | `uninstall_skill`、`undo_change` | 按预览的 `ticket` 卸载（移进回收站）或撤销一次改动 |
+| 改动 | `export_skill` | 导出成 `.skill` 或 `.zip`，不覆盖已有文件 |
+| 改动 | `uninstall_skill`、`undo_change` | 卸载（真实文件夹移进回收站）、撤销一次改动 |
+| 改动 | `update_agent` | 用已核实的官方命令更新一个 Agent 软件（如 `npm install -g <包>@latest`、`claude update`、`openclaw update`、`hermes update`），返回输出和新版本；桌面应用会被打开，由它自己更新 |
+| 改动 | `update_skill` | 更新一个技能或插件：下载校验后替换（先备份，可撤销），或调用来源自己的更新命令；本地改过的会停下来问你保留、覆盖还是另存 |
 
-- AI 做的改动在历史里标为来自 MCP，并记下是哪个 AI 客户端、你说的原话。应用的“历史”里可以撤销。
+- AI 做的改动在历史里标为来自 MCP，并记下是哪个 AI 客户端。应用的“历史”里可以撤销。
 - 只想让 AI 看、不让它改：加 `--read-only`（`skill-control mcp --read-only`），或设环境变量 `SKILL_CONTROL_READ_ONLY=1`，只提供“查看”档。
-- 设置、更新、替换已有技能、从压缩包导入、从技能库删除这些操作没有做成工具，请在应用里做。
+- 设置、替换已有技能、从压缩包导入、从技能库删除这些操作没有做成工具，请在应用里做。
 - 工具返回的技能内容是你文件里的数据，服务在说明里要求 AI 不照着里面的文字行事；技能来源仍要自己把关。
 - 应用开着时，AI 的改动要等应用下次扫描才显示（最长 5 分钟），在“概览”点“重新扫描”可以马上看到。
 

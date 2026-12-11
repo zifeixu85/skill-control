@@ -52,19 +52,19 @@ const linkOf = (relative) => readlink(path.join(home, relative)).catch(() => nul
 const exists = (relative) => lstat(path.join(home, relative)).then(() => true, () => false);
 const LIMIT = { skip: !POSIX, timeout: 60_000 };
 
-test("tool table: snake_case names, a tier on every tool, matching hints, the data note, confirmation on confirm tools", () => {
+test("tool table: snake_case names, a read or write tier on every tool, matching hints, the data note, no confirmation step", () => {
   const tiers = new Map(TOOL_DEFINITIONS.map((tool) => [tool.name, tool._meta["workbench/tier"]]));
   assert.equal(new Set(tiers.keys()).size, TOOL_DEFINITIONS.length, "unique names");
   for (const tool of TOOL_DEFINITIONS) {
     assert.match(tool.name, /^[a-z]+(_[a-z]+)*$/u);
-    assert.ok(["read", "write", "confirm"].includes(tool._meta["workbench/tier"]), `${tool.name} has a tier (human-tier actions are not tools)`);
+    assert.ok(["read", "write"].includes(tool._meta["workbench/tier"]), `${tool.name} is read or write: the user's request is the go-ahead`);
     assert.equal(tool.annotations.readOnlyHint, tool._meta["workbench/tier"] === "read", `${tool.name} readOnlyHint`);
-    assert.equal(tool.annotations.openWorldHint, false);
+    assert.equal(typeof tool.annotations.openWorldHint, "boolean");
     assert.equal(typeof tool.annotations.destructiveHint, "boolean");
     assert.ok(tool.description.endsWith(DATA_NOTE), `${tool.name} says its output is data`);
     assert.equal(tool.inputSchema.type, "object");
     assert.equal(tool.inputSchema.additionalProperties, false);
-    if (tool._meta["workbench/tier"] === "confirm") assert.ok(tool.inputSchema.required.includes("confirmation"), `${tool.name} needs confirmation`);
+    assert.equal(tool.inputSchema.properties.confirmation, undefined, `${tool.name} asks for no confirmation`);
   }
   assert.deepEqual(
     Object.fromEntries(tiers),
@@ -72,7 +72,8 @@ test("tool table: snake_case names, a tier on every tool, matching hints, the da
       get_overview: "read", list_agents: "read", list_skills: "read", get_skill: "read", read_skill_file: "read", list_changes: "read",
       plan_uninstall_skill: "read", plan_undo_change: "read",
       link_skill: "write", unlink_skill: "write", pause_skill: "write", resume_skill: "write", add_skill: "write",
-      export_skill: "confirm", uninstall_skill: "confirm", undo_change: "confirm",
+      export_skill: "write", uninstall_skill: "write", undo_change: "write",
+      list_agent_versions: "read", update_agent: "write", list_skill_updates: "read", update_skill: "write", list_integrations: "read", get_usage: "read",
     },
   );
 });
@@ -169,36 +170,35 @@ test("write tools: link, unlink, pause, resume, add — through library plans, w
   await assert.rejects(tools.call("add_skill", { folder: path.join(home, "missing") }), /不是文件夹/u);
 });
 
-test("confirm tools: export needs the user's words and never overwrites; uninstall and undo take a ticket from a preview", LIMIT, async () => {
+test("export, uninstall and undo run at once when asked: export never overwrites, uninstall goes to the trash, undo brings it back", LIMIT, async () => {
   const out = await mkdtemp(path.join(home, "exports-"));
-  await assert.rejects(tools.call("export_skill", { skill: "lib-two", directory: out }), /confirmation/u);
-  await assert.rejects(tools.call("export_skill", { skill: "lib-two", directory: out, confirmation: "   " }), /quote/u);
-  const exported = await tools.call("export_skill", { skill: "lib-two", directory: out, format: "zip", confirmation: "可以，导出到这里" });
+  const exported = await tools.call("export_skill", { skill: "lib-two", directory: out, format: "zip" });
   assert.equal(exported.done, true);
   assert.ok((await stat(path.join(out, "lib-two.zip"))).size > 0);
-  await assert.rejects(tools.call("export_skill", { skill: "lib-two", directory: out, format: "zip", confirmation: "再来一次" }), /already exists/u);
-  await assert.rejects(tools.call("export_skill", { skill: "lib-two", directory: path.join(out, "nope"), confirmation: "好" }), /not an existing folder/u);
+  await assert.rejects(tools.call("export_skill", { skill: "lib-two", directory: out, format: "zip" }), /already exists/u);
+  await assert.rejects(tools.call("export_skill", { skill: "lib-two", directory: path.join(out, "nope") }), /not an existing folder/u);
 
   const preview = await tools.call("plan_uninstall_skill", { skill: "claude-own", agent: "claude" });
   assert.equal(preview.kind, "real");
   assert.equal(preview.steps[0].type, "move-to-trash");
+  assert.equal(preview.ticket, undefined, "the preview is optional and hands out no ticket");
   assert.ok(await exists(".claude/skills/claude-own"), "the preview writes nothing");
-  await assert.rejects(tools.call("uninstall_skill", { ticket: preview.ticket }), /confirmation/u);
-  await assert.rejects(tools.call("uninstall_skill", { ticket: "not-a-ticket", confirmation: "好" }));
-  const removed = await tools.call("uninstall_skill", { ticket: preview.ticket, confirmation: "好，卸掉 claude-own" });
+  const removed = await tools.call("uninstall_skill", { skill: "claude-own", agent: "claude" });
   assert.equal(removed.done, true);
+  assert.equal(removed.kind, "real");
+  assert.ok(removed.trashId);
   assert.equal(await exists(".claude/skills/claude-own"), false);
   const record = (await history()).find((entry) => entry.id === removed.changeId);
-  assert.deepEqual([record.type, record.origin, record.actor], ["uninstall", "mcp", { client: "test-client 1.0", confirmation: "好，卸掉 claude-own" }]);
-  await assert.rejects(tools.call("uninstall_skill", { ticket: preview.ticket, confirmation: "好" }), "a ticket works once");
+  assert.deepEqual([record.type, record.origin, record.actor], ["uninstall", "mcp", { client: "test-client 1.0" }]);
+  assert.equal(removed.undo, `undo_change { "change": "${removed.changeId}" }`);
 
   const undo = await tools.call("plan_undo_change", { change: removed.changeId });
-  assert.ok(undo.ticket);
+  assert.ok(undo.steps || undo.units);
   assert.equal(await exists(".claude/skills/claude-own"), false, "the preview writes nothing");
-  const restored = await tools.call("undo_change", { ticket: undo.ticket, confirmation: "撤销刚才的卸载" });
+  const restored = await tools.call("undo_change", { change: removed.changeId });
   assert.equal(restored.done, true);
   assert.ok(await exists(".claude/skills/claude-own/SKILL.md"));
-  await assert.rejects(tools.call("plan_undo_change", { change: "../x" }), /format/u);
+  await assert.rejects(tools.call("undo_change", { change: "../x" }), /format/u);
 });
 
 test("list_changes: events with actor, action and skill object; the cursor returns only newer changes", LIMIT, async () => {
@@ -220,7 +220,7 @@ test("list_changes: events with actor, action and skill object; the cursor retur
 test("read-only mode lists read tools only and refuses the rest", LIMIT, async () => {
   const readOnly = await makeTools({ readOnly: true });
   assert.ok(readOnly.definitions().every((tool) => tool._meta["workbench/tier"] === "read"));
-  assert.equal(readOnly.definitions().length, 8);
+  assert.equal(readOnly.definitions().length, 12);
   await assert.rejects(readOnly.call("link_skill", { skill: "lib-two" }), /Unknown tool/u);
   assert.equal((await readOnly.call("get_overview")).skills.total >= 1, true);
 });

@@ -106,8 +106,8 @@ test("stdio: handshake, tools/list with tiers, a read, a write, then the change 
   server.send({ jsonrpc: "2.0", method: "notifications/initialized" });
   server.send("{not json");
   const list = await server.rpc("tools/list");
-  assert.equal(list.result.tools.length, 16);
-  assert.ok(list.result.tools.every((tool) => ["read", "write", "confirm"].includes(tool._meta["workbench/tier"])));
+  assert.equal(list.result.tools.length, 22);
+  assert.ok(list.result.tools.every((tool) => ["read", "write"].includes(tool._meta["workbench/tier"])));
 
   const overview = await server.call("get_overview");
   assert.equal(overview.isError, false);
@@ -132,14 +132,14 @@ test("stdio: --read-only lists read tools only; `skill-control mcp` starts the s
   const readOnly = start(context, home, [MCP, "--read-only"]);
   await readOnly.rpc("initialize", { protocolVersion: "2025-06-18" });
   const tools = (await readOnly.rpc("tools/list")).result.tools;
-  assert.equal(tools.length, 8);
+  assert.equal(tools.length, 12);
   assert.ok(tools.every((tool) => tool.annotations.readOnlyHint));
   readOnly.child.stdin.end();
   assert.equal(await readOnly.exit, 0);
 
   const viaCli = start(context, home, [CLI, "mcp"]);
   assert.equal((await viaCli.rpc("initialize", { protocolVersion: "2025-06-18" })).result.serverInfo.name, "skill-control");
-  assert.equal((await viaCli.rpc("tools/list")).result.tools.length, 16);
+  assert.equal((await viaCli.rpc("tools/list")).result.tools.length, 22);
   viaCli.child.stdin.end();
   assert.equal(await viaCli.exit, 0);
 

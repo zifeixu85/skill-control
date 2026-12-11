@@ -231,10 +231,12 @@ async function installedRow(target, context) {
       const versions = [...new Set(candidates.map((value) => cleanVersion(String(value || ""))).filter((value) => value && value !== "0.0.0"))];
       const version = versions[0] || null;
       const remote = await hermesRemote(checkout);
+      // The `hermes` launcher on the PATH, for its own `hermes update` (agent-update-steps.mjs).
+      const program = (await resolveCommand("hermes", searchDirectories))?.file || null;
       return {
         installed: { version, source: "cli", path: display(checkout) },
         feed: remote ? { kind: "github", owner: remote.owner, repo: remote.repo } : { kind: "none", reason: "Hermes 的 git 远端不是 GitHub，无法查询最新版本；可运行 hermes update。" },
-        internal: { versions },
+        internal: { versions, ...(program ? { program } : {}) },
       };
     }
     case "bundled": {
