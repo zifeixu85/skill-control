@@ -288,6 +288,13 @@ export const AGENT_CATALOG = [
     color: "#f2b56b",
     paths: ["~/.box-agent/skills"],
   },
+  {
+    id: "antigravity",
+    name: "Antigravity",
+    shortName: "AG",
+    color: "#7ec4f2",
+    paths: ["~/.gemini/config/skills"],
+  },
 ];
 
 const LEGACY_AGENT_COLORS = new Map([
@@ -558,6 +565,7 @@ export function knownAgentLocations(config, scan) {
     "~/.openclaw/skills",
     "~/.qclaw/skills",
     "~/.box-agent/skills",
+    "~/.gemini/config/skills",
   ].filter(Boolean).map(expandHome);
   const apps = Object.values(AGENT_APPS);
   return {

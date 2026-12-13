@@ -44,6 +44,7 @@ export const VERSION_TARGETS = [
   { id: "claude-cli", agentId: "claude", name: "Claude Code", kind: "claude", command: "claude", npmPackage: "@anthropic-ai/claude-code" },
   { id: "claude-app", agentId: "claude", name: "Claude 桌面应用", kind: "app", apps: ["Claude.app"], bundleIds: ["com.anthropic.claudefordesktop"], downloadUrl: "https://claude.com/download" },
   { id: "gemini-cli", agentId: "gemini", name: "Gemini CLI", kind: "npm", command: "gemini", npmPackage: "@google/gemini-cli" },
+  { id: "antigravity-app", agentId: "antigravity", name: "Antigravity", kind: "app", apps: ["Antigravity.app"], bundleIds: ["com.google.antigravity"] },
   { id: "openclaw-cli", agentId: "openclaw", name: "OpenClaw", kind: "npm", command: "openclaw", npmPackage: "openclaw" },
   { id: "hermes-cli", agentId: "hermes", name: "Hermes Agent", kind: "hermes" },
   { id: "hermes-app", agentId: "hermes", name: "Hermes 桌面应用", kind: "app", apps: ["Hermes.app"], bundleIds: ["com.nousresearch.hermes"] },

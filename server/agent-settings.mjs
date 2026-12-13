@@ -1,4 +1,5 @@
 import path from "node:path";
+import { antigravitySettingsDetail } from "./antigravity.mjs";
 import { isTokenLike, MASK, maskCommandLine } from "./config-mask.mjs";
 import { hermesSettingsDetail } from "./hermes.mjs";
 import { raccoonSettingsDetail } from "./office-raccoon.mjs";
@@ -244,6 +245,7 @@ const READERS = {
   openclaw: (homeDirectory, homes) => openClawSettingsDetail("openclaw", homeDirectory, homes),
   qclaw: (homeDirectory, homes) => openClawSettingsDetail("qclaw", homeDirectory, homes),
   "office-raccoon": (homeDirectory, homes) => raccoonSettingsDetail(homeDirectory, homes),
+  antigravity: (homeDirectory, homes) => antigravitySettingsDetail(homeDirectory, homes),
 };
 
 export const AGENT_DETAIL_IDS = Object.keys(READERS);

@@ -88,6 +88,8 @@ async function allowRuleOp(agentId, homeDirectory, command, backupRoot) {
     }
     case "hermes":
       return { error: "Hermes 的普通命令一般无需放行；如需放行，请在 command_allowlist 中添加。" };
+    case "antigravity":
+      return { error: "Antigravity 的 config.json 由应用运行时维护，不自动修改；请在 Antigravity 设置中放行该命令。" };
     default:
       return { error: "这个 Agent 没有可自动写入的放行规则。" };
   }

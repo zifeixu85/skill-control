@@ -36,6 +36,8 @@ const HOST_SOURCES = {
   skillhub: { label: "QClaw SkillHub 技能", owner: "host:qclaw" },
   "smartorder-system": { label: "订单来了内置技能", owner: "host:smartorder" },
   "smartorder-plugin": { label: "订单来了插件技能", owner: "host:smartorder" },
+  "antigravity-plugin": { label: "Antigravity 插件技能", owner: "host:antigravity", guide: "在 Antigravity 的插件管理里更新插件，它自带的技能会一起更新。" },
+  "antigravity-declared": { label: "Antigravity 外部声明技能", owner: "host:antigravity" },
 };
 
 export const SOURCE_LABELS = {

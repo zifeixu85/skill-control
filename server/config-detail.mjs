@@ -3,7 +3,7 @@ import { stringify as stringifyToml } from "smol-toml";
 import { agentSettingsDetail, AGENT_DETAIL_IDS } from "./agent-settings.mjs";
 import { isSecretKey, MASK, maskConfig, maskServerConfig, scrubTokens } from "./config-mask.mjs";
 import { frontmatterBlock, readYamlScalar } from "./frontmatter.mjs";
-import { dumpYaml, readYamlFile } from "./config-files.mjs";
+import { dumpYaml, readJson5File, readYamlFile } from "./config-files.mjs";
 import {
   compactHomeInText,
   hostnameOf,
@@ -37,6 +37,7 @@ const AGENT_LABELS = {
   claude: "Claude Code",
   cursor: "Cursor",
   gemini: "Gemini CLI",
+  antigravity: "Antigravity",
   workbuddy: "WorkBuddy",
   hermes: "Hermes Agent",
   openclaw: "OpenClaw",
@@ -50,6 +51,7 @@ const MANIFEST_FILES = {
   hermes: "plugin.yaml",
   openclaw: "openclaw.plugin.json",
   qclaw: "openclaw.plugin.json",
+  antigravity: "plugin.json",
 };
 
 export class DetailError extends Error {
@@ -356,12 +358,24 @@ async function pluginDetail(id, context) {
   const root = plugin ? roots.get(plugin.key) : null;
   if (!plugin || !root) throw new DetailError(404, "没有找到这个插件，或它尚未安装到本机。");
   const homes = context.displayHomes;
-  const manifestPath = MANIFEST_FILES[plugin.agentId] || ".claude-plugin/plugin.json";
-  const manifestFile = await resolveInside(root, manifestPath);
+  let manifestPath = MANIFEST_FILES[plugin.agentId] || ".claude-plugin/plugin.json";
+  let manifestFile = await resolveInside(root, manifestPath);
+  if (!manifestFile && plugin.agentId === "antigravity") {
+    for (const candidate of [".antigravity-plugin/plugin.json", ".gemini-plugin/plugin.json"]) {
+      const resolved = await resolveInside(root, candidate);
+      if (resolved) {
+        manifestPath = candidate;
+        manifestFile = resolved;
+        break;
+      }
+    }
+  }
   const manifestRead = manifestFile
     ? manifestPath.endsWith(".yaml")
       ? await readYamlFile(manifestFile, MANIFEST_LIMIT)
-      : await readBoundedJson(manifestFile, MANIFEST_LIMIT)
+      : plugin.agentId === "antigravity"
+        ? await readJson5File(manifestFile, MANIFEST_LIMIT)
+        : await readBoundedJson(manifestFile, MANIFEST_LIMIT)
     : null;
   const manifest = manifestRead?.status === "ok" ? object(manifestRead.value) : null;
   const files = [];
@@ -383,11 +397,15 @@ async function pluginDetail(id, context) {
   } else if (manifestRead) {
     files.push(fileEntry({ filePath: manifestPath, language: "json", body: "（清单过大或格式无效，未显示）" }, homes));
   }
-  const declared = [
-    declaredJsonPath(manifest?.mcpServers, ".mcp.json"),
-    declaredJsonPath(manifest?.apps, ".app.json"),
-    typeof manifest?.hooks === "string" ? declaredJsonPath(manifest.hooks, null) : null,
-  ].filter((item, index, list) => item && list.indexOf(item) === index);
+  const declared = (
+    plugin.agentId === "antigravity"
+      ? [declaredJsonPath("mcp_config.json", null), declaredJsonPath("hooks.json", null)]
+      : [
+          declaredJsonPath(manifest?.mcpServers, ".mcp.json"),
+          declaredJsonPath(manifest?.apps, ".app.json"),
+          typeof manifest?.hooks === "string" ? declaredJsonPath(manifest.hooks, null) : null,
+        ]
+  ).filter((item, index, list) => item && list.indexOf(item) === index);
   for (const relativePath of declared) {
     const entry = await maskedJsonFile(root, relativePath, homes);
     if (entry) files.push(entry);

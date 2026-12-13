@@ -10,6 +10,7 @@ const EVIDENCE = {
   workbuddy: [".workbuddy/settings.json", "{}\n"],
   cursor: [".cursor/argv.json", "{}\n"],
   gemini: [".gemini/settings.json", "{}\n"],
+  antigravity: [".gemini/config/config.json", "{}\n"],
   kiro: [".kiro/settings.json", "{}\n"],
   trae: [".trae/settings.json", "{}\n"],
   codebuddy: [".codebuddy/settings.json", "{}\n"],

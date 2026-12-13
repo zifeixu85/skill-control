@@ -38,6 +38,14 @@ const ACTIVITY_SOURCES = {
   },
   claude: { label: "Claude Code", root: [".claude", "projects"], depth: 1, pattern: /\.jsonl$/u },
   workbuddy: { label: "WorkBuddy", root: [".workbuddy", "projects"], depth: 1, pattern: /\.jsonl$/u },
+  antigravity: {
+    label: "Antigravity",
+    roots: [
+      [".gemini", "antigravity", "brain"],
+      [".gemini", "antigravity-cli", "brain"],
+    ],
+    fixedTail: [".system_generated", "logs", "transcript.jsonl"],
+  },
 };
 
 function localDay(timestamp) {
@@ -206,14 +214,58 @@ async function scanTokenSource(homeDirectory, agentId, source, { now }) {
   };
 }
 
-async function scanSource(homeDirectory, agentId, source, { now, maxFiles, windowDays }) {
-  const root = path.join(homeDirectory, ...source.root);
-  try {
-    if (!(await lstat(root)).isDirectory()) return emptyActivity(agentId, "missing");
-  } catch {
-    return emptyActivity(agentId, "missing");
+async function collectFixedTailFiles(roots, tail, { maxFiles }) {
+  const files = [];
+  let truncated = false;
+  for (const root of roots) {
+    let entries;
+    try {
+      entries = (await readdir(root, { withFileTypes: true })).filter(
+        (entry) => entry.isDirectory() && !entry.name.startsWith("."),
+      );
+    } catch {
+      continue;
+    }
+    entries = await sortByRecentMtime(root, entries);
+    if (entries.length > DIRECTORY_ENTRY_LIMIT) {
+      truncated = true;
+      entries = entries.slice(0, DIRECTORY_ENTRY_LIMIT);
+    }
+    for (const entry of entries) {
+      if (files.length >= maxFiles) {
+        truncated = true;
+        return { files, truncated };
+      }
+      files.push(path.join(root, entry.name, ...tail));
+    }
   }
-  const { files, truncated } = await collectSessionFiles(root, source, { maxFiles, now });
+  return { files, truncated };
+}
+
+async function scanSource(homeDirectory, agentId, source, { now, maxFiles, windowDays }) {
+  let files;
+  let truncated;
+  if (source.fixedTail) {
+    const existingRoots = [];
+    for (const parts of source.roots || [source.root]) {
+      const candidate = path.join(homeDirectory, ...parts);
+      try {
+        if ((await lstat(candidate)).isDirectory()) existingRoots.push(candidate);
+      } catch {
+        // Missing directory.
+      }
+    }
+    if (!existingRoots.length) return emptyActivity(agentId, "missing");
+    ({ files, truncated } = await collectFixedTailFiles(existingRoots, source.fixedTail, { maxFiles }));
+  } else {
+    const root = path.join(homeDirectory, ...source.root);
+    try {
+      if (!(await lstat(root)).isDirectory()) return emptyActivity(agentId, "missing");
+    } catch {
+      return emptyActivity(agentId, "missing");
+    }
+    ({ files, truncated } = await collectSessionFiles(root, source, { maxFiles, now }));
+  }
   const stats = await statFiles(files);
   const windowStart = now - windowDays * 86_400_000;
   const days = new Set();

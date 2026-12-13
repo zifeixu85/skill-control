@@ -28,7 +28,7 @@ const GENERIC_TOOLS = new Set(["uv", "uvx", "python", "python3", "pip", "pip3", 
 const isGeneric = (name) => GENERIC_TOOLS.has(name) || /^(?:python|pip)\d+(?:\.\d+)?$/u.test(name);
 /** Agent and AI command-line tools known by name. */
 const KNOWN_AI_COMMANDS = new Set([
-  "claude", "codex", "gemini", "openclaw", "hermes", "hermes-agent", "hermes-acp", "opencode", "cursor-agent", "qwen", "aider", "goose", "kimi", "iflow", "amp", "crush", "qodercli", "codebuddy",
+  "claude", "codex", "gemini", "agy", "openclaw", "hermes", "hermes-agent", "hermes-acp", "opencode", "cursor-agent", "qwen", "aider", "goose", "kimi", "iflow", "amp", "crush", "qodercli", "codebuddy",
   "lark-cli", "coze", "ollama", "llm", "copilot", "droid", "kiro", "workbuddy", "qclaw", "lumiclaw", "moticlaw", "lumilab", "agent-browser", "getnote",
 ]);
 
@@ -36,7 +36,7 @@ const KNOWN_AI_COMMANDS = new Set([
 export const isKnownAiCommand = (name) => KNOWN_AI_COMMANDS.has(name);
 const AI_PACKAGES = new Set(["@openai/codex", "@anthropic-ai/claude-code", "@google/gemini-cli", "openclaw", "@larksuite/cli", "@coze/cli", "@getnote/cli", "@qwen-code/qwen-code", "opencode-ai"]);
 const AI_KEYWORDS = new Set(["ai", "agent", "agents", "llm", "llms", "mcp"]);
-const AI_APP_NAME = /(?:AI|GPT|Claw|Agent|LLM|Copilot|Claude|Codex|Gemini)/u;
+const AI_APP_NAME = /(?:AI|GPT|Claw|Agent|LLM|Copilot|Claude|Codex|Gemini|Antigravity)/u;
 const MACHO = new Set(["feedfacf", "cffaedfe", "feedface", "cefaedfe", "cafebabe", "bebafeca"]);
 
 const appBundleIds = new Set(Object.values(AGENT_APPS).flatMap((spec) => spec.bundleIds));

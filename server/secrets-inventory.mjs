@@ -400,13 +400,28 @@ async function agentConfigSecrets(context, collector) {
   const claudeState = path.join(home, ".claude.json");
   const state = await readBoundedJson(claudeState, CLAUDE_STATE_LIMIT);
   if (state.status === "ok") await objectSecrets(context, collector, { file: claudeState, value: { env: object(state.value).env }, agents: ["claude"], fallback: "Claude Code" });
-  for (const [agentId, file, fallback] of [["gemini", path.join(home, ".gemini", ".env"), "Gemini CLI"], ["workbuddy", path.join(home, ".workbuddy", ".env"), "WorkBuddy"], ["hermes", path.join(home, ".hermes", ".env"), "Hermes"]]) {
+  for (const [agentId, file, fallback] of [
+    ["gemini", path.join(home, ".gemini", ".env"), "Gemini CLI"],
+    ["antigravity", path.join(home, ".gemini", "config", ".env"), "Antigravity"],
+    ["workbuddy", path.join(home, ".workbuddy", ".env"), "WorkBuddy"],
+    ["hermes", path.join(home, ".hermes", ".env"), "Hermes"],
+  ]) {
     await envFileSecrets(context, collector, file, { agents: [agentId], fallback });
   }
   const gemini = await readBoundedJson(path.join(home, ".gemini", "settings.json"), CONFIG_LIMIT);
   if (gemini.status === "ok") {
     const rest = withoutKey(gemini.value, "mcpServers");
     await objectSecrets(context, collector, { file: path.join(home, ".gemini", "settings.json"), value: rest, agents: ["gemini"], fallback: "Gemini CLI" });
+  }
+  for (const [file, fallback] of [
+    [path.join(home, ".gemini", "config", "config.json"), "Antigravity"],
+    [path.join(home, ".gemini", "config", "hooks.json"), "Antigravity"],
+    [path.join(home, ".gemini", "antigravity-cli", "settings.json"), "Antigravity CLI"],
+  ]) {
+    const read = await readBoundedJson(file, CONFIG_LIMIT);
+    if (read.status === "ok") {
+      await objectSecrets(context, collector, { file, value: read.value, agents: ["antigravity"], fallback });
+    }
   }
   const workbuddy = await readBoundedJson(path.join(home, ".workbuddy", "settings.json"), CONFIG_LIMIT);
   if (workbuddy.status === "ok") await objectSecrets(context, collector, { file: path.join(home, ".workbuddy", "settings.json"), value: { env: object(workbuddy.value).env }, agents: ["workbuddy"], fallback: "WorkBuddy" });

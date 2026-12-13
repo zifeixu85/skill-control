@@ -468,6 +468,25 @@ skill-settings.json,workspaces.json}`、`memory/`。`config/auth.json` 从不读
   只取这些数字和技能名，正文从不读取。会话按 `sessions.created_at_ms` 记日、`last_chatted_at_ms` 为结束日，项目取
   `workspace_dir` 的最后一段。没有模型信息，token 记为未定价（`unpricedTokens`），可信度 reported。
 
+## Antigravity
+
+`server/antigravity.mjs`，Agent id `antigravity`。应用 `Antigravity.app`（Bundle ID
+`com.google.antigravity`，版本取 `Info.plist`，更新源取 `app-update.yml`，图标走 agent-icons），CLI 命令为 `agy`。
+与 Gemini CLI 共享父目录 `~/.gemini`，但配置完全分离：Gemini CLI 仅以 `~/.gemini/settings.json`、`~/.gemini/GEMINI.md`、
+`~/.gemini/.env` 或 `gemini` 命令判定安装，不再把 `~/.gemini` 下的 `config/` 或 `antigravity/` 误判为 Gemini CLI。
+
+- **技能**（适配器）：聚合 `~/.gemini/config/skills`（可写安装目录，优先级最高）、`~/.agents/skills`（共享技能库，原生读取）、
+  `~/.gemini/config/skills.json` 声明的额外目录（`entries` / `inherits`，限制在主目录内，只读），以及已启用插件的 `skills/`
+  （只读 `antigravity-plugin`）。`~/.gemini/antigravity/builtin/skills/` 下的内置技能由产品按需挂载，默认不纳入扫描。
+- **插件与 MCP**：插件读取 `~/.gemini/config/plugins/<dir>/`、`~/.gemini/config/plugins.json` 与
+  `~/.gemini/antigravity/builtin/plugins/<dir>/`（清单按 `plugin.json` / `.antigravity-plugin/plugin.json` /
+  `.gemini-plugin/plugin.json` JSONC 解析），启停状态以 `config.json` 中按目录名键控的 `plugins.<dir>.enabled` 优先。
+  MCP 读取 `~/.gemini/config/mcp_config.json` 与已启用插件的 `mcp_config.json`（仅 `stdio` 与 Streamable HTTP）。
+- **配置、文件、工具与活跃度**：`config.json` 全程只读（由语言服务器原子写入），配置摘要仅返回脱敏后的标量策略、放行规则与计数；
+  Agent 文件列出 `~/.gemini/config/` 下的 `GEMINI.md`、`AGENTS.md`、`rules/**/*.md` 及脱敏后的 `hooks.json` / `skills.json` / `plugins.json`；
+  可用工具聚合权限规则、Hooks、MCP 服务及其在 `~/.gemini/antigravity/mcp/<server>/*.json` 中缓存的工具名（只读文件名）和插件组件；
+  活跃度仅通过 `lstat` 统计 `~/.gemini/antigravity/brain/*/.system_generated/logs/transcript.jsonl`（及 CLI 对应目录），不读取正文。
+
 ## Agent 集成：插件、连接器与 MCP（只读）
 
 这些扫描器只读本机文件、不联网、不写入，返回前去掉所有配置值：

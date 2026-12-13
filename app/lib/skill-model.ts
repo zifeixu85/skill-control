@@ -58,6 +58,8 @@ const READ_ONLY_REASONS: Record<string, string> = {
   skillhub: "来自 QClaw SkillHub，由 QClaw 管理",
   "office-raccoon-bundled": "办公小浣熊内置技能，随应用更新",
   "workbuddy-plugin": "WorkBuddy 插件自带，随插件一起更新",
+  "antigravity-plugin": "Antigravity 插件自带，随插件一起更新",
+  "antigravity-declared": "来自 Antigravity skills.json 声明目录，只读",
 };
 
 /** Which WorkBuddy plugin or expert a read-only copy came with, and what updates it. */
@@ -70,12 +72,19 @@ function workBuddyPluginReason(instance: SkillInstance): string | null {
   return `WorkBuddy 插件 ${name} 自带，随插件一起更新`;
 }
 
+function antigravityPluginReason(instance: SkillInstance): string | null {
+  const plugin = instance.plugin;
+  if (instance.source !== "antigravity-plugin" || !plugin) return null;
+  const name = plugin.displayName || plugin.name;
+  return plugin.builtin ? `Antigravity 内置插件 ${name} 自带，随 Antigravity 更新` : `Antigravity 插件 ${name} 自带，随插件一起更新`;
+}
+
 export function isReadOnlyInstance(instance: SkillInstance): boolean {
   return instance.readOnly === true || Boolean(instance.source && READ_ONLY_REASONS[instance.source]);
 }
 
 export function readOnlyReason(instance: SkillInstance): string {
-  const fromPlugin = workBuddyPluginReason(instance);
+  const fromPlugin = workBuddyPluginReason(instance) || antigravityPluginReason(instance);
   if (fromPlugin) return fromPlugin;
   if (instance.source && READ_ONLY_REASONS[instance.source]) return READ_ONLY_REASONS[instance.source];
   return `${instance.sourceLabel || "产品自带"}，只读`;

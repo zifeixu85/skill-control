@@ -1,5 +1,6 @@
 import { open, readdir, readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
+import { antigravityAllowRules } from "./antigravity.mjs";
 import { compactHomePath, exists, homeVariants, object, readBoundedJson, readBoundedText } from "./fs-safe.mjs";
 import { readYamlFile } from "./config-files.mjs";
 import { readAgentSwitches } from "./library-agents.mjs";
@@ -39,6 +40,7 @@ export const AGENT_PATH_SOURCES = {
   openclaw: { kind: "gui", workspace: "openclaw" },
   qclaw: { kind: "gui", workspace: "openclaw" },
   gemini: { kind: "terminal" },
+  antigravity: { kind: "terminal" },
   cursor: { kind: "terminal" },
   opencode: { kind: "terminal" },
 };
@@ -249,6 +251,8 @@ export async function loadAllowRules(agentId, homeDirectory) {
         commands: namesFrom(list, new RegExp(`^(${COMMAND_NAME})(?=\\s|$)`, "gu")),
       };
     }
+    case "antigravity":
+      return antigravityAllowRules(homeDirectory);
     default:
       return NO_RULES;
   }
@@ -279,6 +283,7 @@ export const AGENT_DISPLAY_NAMES = {
   workbuddy: "WorkBuddy",
   cursor: "Cursor",
   gemini: "Gemini CLI",
+  antigravity: "Antigravity",
   opencode: "OpenCode",
   hermes: "Hermes Agent",
   openclaw: "OpenClaw",

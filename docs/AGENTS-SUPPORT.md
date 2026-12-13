@@ -16,7 +16,8 @@ Skill Control 只把本机检测到的 Agent 当作数据源。是否安装，�
 | QClaw | `~/.qclaw/qclaw.json`；应用 | `~/.qclaw/skills`（由 QClaw 同步管理，Skill Control 不往里装） | 会自动读取 | 有 |
 | 办公小浣熊 | 应用数据里的 `settings.json` 或 `~/.box-agent/config`；应用 | `~/.box-agent/skills` | 需要复制一份 | 有 |
 | Cursor | `~/.cursor`；`cursor-agent` 命令；应用 | `~/.cursor/skills` | 会自动读取 | — |
-| Gemini CLI | `~/.gemini`；`gemini` 命令 | `~/.gemini/skills` | 会自动读取 | — |
+| Gemini CLI | `~/.gemini/settings.json`、`~/.gemini/GEMINI.md` 或 `~/.gemini/.env`；`gemini` 命令 | `~/.gemini/skills` | 会自动读取 | — |
+| Antigravity | `~/.gemini/config/config.json`、`~/.gemini/config/mcp_config.json`、`~/.gemini/antigravity/installation_id`、`~/.gemini/antigravity-cli/installation_id`、`~/.gemini/config`；`agy` 命令；应用 | `~/.gemini/config/skills`、`~/.agents/skills`，以及已启用插件和 `skills.json` 的技能目录 | 会自动读取 | — |
 | GitHub Copilot | `~/.copilot`；`copilot` 命令 | `~/.copilot/skills`、`~/.github/copilot/skills` | 会自动读取 | — |
 | OpenCode | `~/.config/opencode` 或 `~/.local/share/opencode`；`opencode` 命令 | `~/.config/opencode/skills`、`~/.opencode/skills` | 会自动读取 | — |
 | Windsurf | `~/.windsurf` 或 `~/.codeium/windsurf`；应用 | `~/.windsurf/skills` | 会自动读取 | — |
@@ -65,7 +66,8 @@ Skill Control only uses agents it detects on your computer. Whether an agent is 
 | QClaw | `~/.qclaw/qclaw.json`; app | `~/.qclaw/skills` (managed by QClaw's own sync; Skill Control does not install into it) | Natively | Yes |
 | Office Raccoon (办公小浣熊) | `settings.json` in its app data, or `~/.box-agent/config`; app | `~/.box-agent/skills` | A copy | Yes |
 | Cursor | `~/.cursor`; `cursor-agent` command; app | `~/.cursor/skills` | Natively | — |
-| Gemini CLI | `~/.gemini`; `gemini` command | `~/.gemini/skills` | Natively | — |
+| Gemini CLI | `~/.gemini/settings.json`, `~/.gemini/GEMINI.md` or `~/.gemini/.env`; `gemini` command | `~/.gemini/skills` | Natively | — |
+| Antigravity | `~/.gemini/config/config.json`, `~/.gemini/config/mcp_config.json`, `~/.gemini/antigravity/installation_id`, `~/.gemini/antigravity-cli/installation_id` or `~/.gemini/config`; `agy` command; app | `~/.gemini/config/skills`, `~/.agents/skills`, plus enabled plugin and `skills.json` folders | Natively | — |
 | GitHub Copilot | `~/.copilot`; `copilot` command | `~/.copilot/skills`, `~/.github/copilot/skills` | Natively | — |
 | OpenCode | `~/.config/opencode` or `~/.local/share/opencode`; `opencode` command | `~/.config/opencode/skills`, `~/.opencode/skills` | Natively | — |
 | Windsurf | `~/.windsurf` or `~/.codeium/windsurf`; app | `~/.windsurf/skills` | Natively | — |

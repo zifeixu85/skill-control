@@ -263,6 +263,17 @@ async function raccoonGroups(homeDirectory, homes) {
   return groups;
 }
 
+async function antigravityGroups(homeDirectory, homes) {
+  const root = path.join(homeDirectory, ".gemini", "config");
+  const options = { agentId: "antigravity", homes };
+  return [
+    await group("instructions", "全局指令", root, ["GEMINI.md", "AGENTS.md"], { ...options, kind: "instructions" }),
+    await group("rules", "规则", root, await listFiles(root, "rules", { pattern: /\.md$/u, depth: 4 }), { ...options, kind: "rules" }),
+    await group("hooks", "Hooks 配置", root, ["hooks.json"], { ...options, kind: "other", note: "按默认拒绝规则脱敏后的配置。" }),
+    await group("declarative", "外部声明配置", root, ["skills.json", "plugins.json"], { ...options, kind: "other", note: "按默认拒绝规则脱敏后的配置。" }),
+  ];
+}
+
 async function singleFileGroups(agentId, homeDirectory, homes) {
   if (agentId === "gemini") {
     const root = path.join(homeDirectory, ".gemini");
@@ -392,6 +403,9 @@ export async function listAgentFiles(agentId, { homeDirectory = homedir(), homes
     case "office-raccoon":
       result = { groups: await raccoonGroups(homeDirectory, homes) };
       break;
+    case "antigravity":
+      result = { groups: await antigravityGroups(homeDirectory, homes) };
+      break;
     case "hermes":
       result = await hermesGroups(homeDirectory, homes, profile);
       break;
@@ -405,7 +419,7 @@ export async function listAgentFiles(agentId, { homeDirectory = homedir(), homes
   return { agentId, ...result, groups: result.groups.filter(Boolean) };
 }
 
-export const AGENT_FILE_AGENTS = ["codex", "claude", "workbuddy", "gemini", "cursor", "hermes", "openclaw", "qclaw", "office-raccoon"];
+export const AGENT_FILE_AGENTS = ["codex", "claude", "workbuddy", "gemini", "antigravity", "cursor", "hermes", "openclaw", "qclaw", "office-raccoon"];
 
 /** Re-lists every agent, profile and OpenClaw agent so ids survive a service restart. */
 async function rebuildRegistry(homeDirectory, homes) {

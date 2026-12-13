@@ -100,4 +100,5 @@ export const PLUGIN_SOURCE_NOTES: Record<string, string> = {
   hermes: "读取自 ~/.hermes/plugins 和 config.yaml。",
   openclaw: "读取自 OpenClaw 的扩展目录和 openclaw.json。",
   qclaw: "读取自 QClaw 的扩展目录。QClaw 的插件由 QClaw 管理。",
+  antigravity: "读取自 ~/.gemini/config/plugins、内置插件目录和 config.json。安装、启用和停用仍在 Antigravity 里完成。",
 };

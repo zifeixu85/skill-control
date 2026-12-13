@@ -1,6 +1,7 @@
 import { readdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
+import { antigravityToolData } from "./antigravity.mjs";
 import { maskPermissionRule } from "./agent-settings.mjs";
 import { readYamlFile } from "./config-files.mjs";
 import { maskCommandLine, safeIdentifier } from "./config-mask.mjs";
@@ -273,7 +274,49 @@ async function openClawTools(kind, homeDirectory, homes, integrations) {
   };
 }
 
-export const AGENT_TOOL_AGENTS = ["codex", "claude", "workbuddy", "hermes", "openclaw", "qclaw"];
+async function antigravityTools(homeDirectory, homes, integrations) {
+  const data = await antigravityToolData(homeDirectory, homes);
+  const permissions = data.permissions.map((entry) =>
+    item(entry.name, "permission", { enabled: entry.enabled, description: entry.description }),
+  );
+  const hooks = data.hooks.map((hook) =>
+    item(hook.name, "feature", {
+      enabled: hook.enabled,
+      description: hook.events.length ? `事件：${hook.events.join("、")}` : "无事件配置",
+    }),
+  );
+  const mcp = (integrations?.mcpServers || [])
+    .filter((server) => server.agentId === "antigravity" && server.scope !== "project")
+    .map((server) => {
+      const cached = data.cachedMcpTools.get(server.name) || [];
+      return item(server.name, "mcp", {
+        enabled: server.enabled,
+        description: [
+          server.transport,
+          server.host,
+          cached.length ? `${cached.length} 个已缓存工具` : NO_TOOL_CACHE,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        ...(cached.length ? { tools: cached } : {}),
+      });
+    });
+  const notes = [];
+  if (mcp.some((entry) => !entry.tools?.length)) {
+    notes.push("部分 MCP 服务的工具清单只在 Agent 运行时缓存到本地。");
+  }
+  return {
+    groups: [
+      groupOf("permissions", "权限与策略", "~/.gemini/config/config.json", permissions),
+      groupOf("hooks", "Lifecycle Hooks", "~/.gemini/config/hooks.json", hooks),
+      groupOf("mcp", "MCP 服务", "~/.gemini/config/mcp_config.json", mcp),
+      groupOf("plugins", "插件提供的技能、子代理与 MCP", "Antigravity 插件", pluginItems(integrations, "antigravity")),
+    ],
+    notes,
+  };
+}
+
+export const AGENT_TOOL_AGENTS = ["codex", "claude", "workbuddy", "hermes", "openclaw", "qclaw", "antigravity"];
 
 export async function listAgentTools(agentId, { homeDirectory = homedir(), homes = [homeDirectory], integrations = null } = {}) {
   const readers = {
@@ -283,6 +326,7 @@ export async function listAgentTools(agentId, { homeDirectory = homedir(), homes
     hermes: hermesTools,
     openclaw: (home, homeList, payload) => openClawTools("openclaw", home, homeList, payload),
     qclaw: (home, homeList, payload) => openClawTools("qclaw", home, homeList, payload),
+    antigravity: antigravityTools,
   };
   const reader = readers[agentId];
   const result = reader

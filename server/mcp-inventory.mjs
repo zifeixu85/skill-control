@@ -14,6 +14,7 @@ import {
   readStatusMessage,
 } from "./fs-safe.mjs";
 import { secretFieldReport } from "./secret-fields.mjs";
+import { antigravityMcpEntries } from "./antigravity.mjs";
 import { hermesMcpEntries } from "./hermes.mjs";
 import { openClawMcpEntries } from "./openclaw.mjs";
 
@@ -160,6 +161,7 @@ export async function readMcpSources(homeDirectory = homedir()) {
     fromAdapter(() => hermesMcpEntries(homeDirectory)),
     fromAdapter(() => openClawMcpEntries("openclaw", homeDirectory)),
     fromAdapter(() => openClawMcpEntries("qclaw", homeDirectory)),
+    fromAdapter(() => antigravityMcpEntries(homeDirectory)),
   ]);
   return { entries: groups.flat(), warnings: [...new Set(warnings)] };
 }

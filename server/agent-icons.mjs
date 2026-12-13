@@ -34,6 +34,7 @@ export const AGENT_APPS = {
   kiro: { names: ["Kiro.app"], bundleIds: [] },
   windsurf: { names: ["Windsurf.app"], bundleIds: ["com.exafunction.windsurf"] },
   "office-raccoon": { names: ["办公小浣熊.app"], bundleIds: ["com.sensetime.desktop.raccoon"] },
+  antigravity: { names: ["Antigravity.app"], bundleIds: ["com.google.antigravity"] },
 };
 
 export const defaultApplicationDirectories = (homeDirectory = homedir()) => ["/Applications", path.join(homeDirectory, "Applications")];

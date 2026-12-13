@@ -58,7 +58,7 @@
 
 | 接入方式 | Agent | 做了什么 |
 | --- | --- | --- |
-| 会自动读取技能库 | Codex、Gemini CLI、Cursor、GitHub Copilot、OpenCode、Windsurf、OpenClaw、QClaw | 不用改动，放进库就能看到 |
+| 会自动读取技能库 | Codex、Gemini CLI、Antigravity、Cursor、GitHub Copilot、OpenCode、Windsurf、OpenClaw、QClaw | 不用改动，放进库就能看到 |
 | 需要逐个接入 | Claude Code、WorkBuddy、Kiro、Trae、CodeBuddy | 在它自己的技能目录里，为每个技能建一个指向库的链接 |
 | 通过额外目录读取 | Hermes | 在它的配置里加一次技能库目录；需要你同意，改之前备份 |
 | 需要复制一份 | 办公小浣熊 | 它不认链接，每个技能复制一份。库里的技能更新后，这份副本暂时不会自动跟着更新 |

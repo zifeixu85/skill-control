@@ -1,5 +1,6 @@
 import { stat } from "node:fs/promises";
 import { homedir } from "node:os";
+import { scanAntigravityPlugins } from "./antigravity.mjs";
 import { createdAtOf } from "./fs-safe.mjs";
 import { scanClaudePlugins, scanWorkBuddyPlugins } from "./installed-plugins.mjs";
 import { scanHermesPlugins } from "./hermes.mjs";
@@ -91,12 +92,13 @@ export async function scanIntegrations(
     scanHermesPlugins,
     scanOpenClawPlugins: () => scanOpenClawPlugins("openclaw", homeDirectory),
     scanQClawPlugins: () => scanOpenClawPlugins("qclaw", homeDirectory),
+    scanAntigravityPlugins,
     scanMcpInventory,
     scanCodexConnectors,
     detectRelatedProducts,
     ...overrides,
   };
-  const [codexPlugins, claudePlugins, workbuddyPlugins, hermesPlugins, openclawPlugins, qclawPlugins, mcp, relatedProducts] =
+  const [codexPlugins, claudePlugins, workbuddyPlugins, hermesPlugins, openclawPlugins, qclawPlugins, antigravityPlugins, mcp, relatedProducts] =
     await Promise.all([
       isolate(() => scanners.scanCodexPlugins(homeDirectory), emptyCodexPlugins, "Codex 插件"),
       isolate(() => scanners.scanClaudePlugins(homeDirectory), emptyInstalledPlugins, "Claude Code 插件"),
@@ -104,6 +106,7 @@ export async function scanIntegrations(
       isolate(() => scanners.scanHermesPlugins(homeDirectory), emptyInstalledPlugins, "Hermes 插件"),
       isolate(() => scanners.scanOpenClawPlugins(homeDirectory), emptyInstalledPlugins, "OpenClaw 插件"),
       isolate(() => scanners.scanQClawPlugins(homeDirectory), emptyInstalledPlugins, "QClaw 插件"),
+      isolate(() => scanners.scanAntigravityPlugins(homeDirectory), emptyInstalledPlugins, "Antigravity 插件"),
       isolate(() => scanners.scanMcpInventory(homeDirectory), emptyMcp, "MCP 配置"),
       scanners.detectRelatedProducts(homeDirectory).catch(() => []),
     ]);
@@ -112,7 +115,7 @@ export async function scanIntegrations(
     () => emptyCodexConnectors(),
     "Codex 连接器",
   );
-  const installed = [claudePlugins, workbuddyPlugins, hermesPlugins, openclawPlugins, qclawPlugins];
+  const installed = [claudePlugins, workbuddyPlugins, hermesPlugins, openclawPlugins, qclawPlugins, antigravityPlugins];
   // Plugin roots stay server-side; keys are `codex:<id>` or the plugin key.
   const roots = new Map([
     ...[...(codexPlugins.roots || new Map())].map(([id, root]) => [`codex:${id}`, root]),
@@ -140,6 +143,7 @@ export async function scanIntegrations(
         hermes: { available: hermesPlugins.available },
         openclaw: { available: openclawPlugins.available },
         qclaw: { available: qclawPlugins.available },
+        antigravity: { available: antigravityPlugins.available, marketplaces: antigravityPlugins.marketplaces },
       },
       warnings: [
         ...codexPlugins.warnings,

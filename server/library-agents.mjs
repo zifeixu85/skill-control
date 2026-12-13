@@ -15,6 +15,7 @@ import { resolveOpenClawInstall } from "./openclaw.mjs";
 export const AGENT_TIERS = {
   codex: { tier: "native", note: "原生读取库；不合并同名技能（自有目录里的同名副本会再出现一次），~/.codex/skills 已被官方标为过时", disable: "codex" },
   gemini: { tier: "native", note: "原生读取库", disable: "gemini" },
+  antigravity: { tier: "native", note: "原生读取库（~/.agents/skills）与 ~/.gemini/config/skills" },
   cursor: { tier: "native", note: "原生读取库" },
   copilot: { tier: "native", note: "原生读取库" },
   opencode: { tier: "native", note: "原生读取库" },

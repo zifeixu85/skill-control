@@ -15,6 +15,7 @@ const BRANDS: Record<string, { name: string; color: string; letter?: string }> =
   workbuddy: { name: "WorkBuddy", color: "#2f6bff" },
   cursor: { name: "Cursor", color: "#222222" },
   gemini: { name: "Gemini CLI", color: "#4d7cf3" },
+  antigravity: { name: "Antigravity", color: "#4285f4" },
   kiro: { name: "Kiro", color: "#7b5cf0" },
   trae: { name: "Trae", color: "#23c06b" },
   smartorder: { name: "订单来了", color: "#e2832b", letter: "订" },

@@ -24,6 +24,7 @@ fi
 |---|---|---|---|
 | Codex | `codex` | 原生读取 | 不需要动作 |
 | Gemini CLI | `gemini` | 原生读取 | 不需要动作 |
+| Antigravity | `antigravity` | 原生读取 | 不需要动作 |
 | Cursor | `cursor` | 原生读取 | 不需要动作 |
 | OpenCode | `opencode` | 原生读取 | 不需要动作 |
 | GitHub Copilot | `copilot` | 原生读取 | 不需要动作 |

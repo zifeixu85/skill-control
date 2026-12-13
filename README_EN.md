@@ -60,7 +60,7 @@ Each skill is stored once, in `~/.agents/skills/<name>`, called the library. Eac
 
 | How it reads the library | Agents | What Skill Control does |
 | --- | --- | --- |
-| Reads it natively | Codex, Gemini CLI, Cursor, GitHub Copilot, OpenCode, Windsurf, OpenClaw, QClaw | Nothing; a skill in the library is visible right away |
+| Reads it natively | Codex, Gemini CLI, Antigravity, Cursor, GitHub Copilot, OpenCode, Windsurf, OpenClaw, QClaw | Nothing; a skill in the library is visible right away |
 | Needs a link per skill | Claude Code, WorkBuddy, Kiro, Trae, CodeBuddy | One link per skill in the agent's own skills folder, pointing to the library |
 | Reads an extra directory | Hermes | Adds the library to its configuration once, with your consent and a backup |
 | Needs a copy | Office Raccoon (办公小浣熊) | It does not follow links, so each skill is copied. When the library copy changes, this copy is not refreshed automatically yet |
