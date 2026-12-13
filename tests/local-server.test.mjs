@@ -301,7 +301,7 @@ test("groups identical skills across agent directories", async (context) => {
         paths: [workbuddyRoot],
       },
     ],
-  });
+  }, { homeDirectory: temporaryRoot });
 
   assert.equal(result.skills.length, 1);
   assert.equal(result.skills[0].status, "partial");
@@ -338,7 +338,7 @@ test("groups identical skills across agent directories", async (context) => {
         paths: [workbuddyRoot],
       },
     ],
-  });
+  }, { homeDirectory: temporaryRoot });
   assert.deepEqual(
     defaultView.agents
       .filter((agent) => agent.visible)
@@ -388,7 +388,7 @@ test("groups identical skills across agent directories", async (context) => {
         paths: [workbuddyRoot],
       },
     ],
-  });
+  }, { homeDirectory: temporaryRoot });
   assert.equal(
     hiddenAgentView.agents.find((agent) => agent.id === "workbuddy").skillCount,
     1,
