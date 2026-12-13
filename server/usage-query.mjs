@@ -57,6 +57,11 @@ export const USAGE_SOURCES = {
     skills: { label: "会话中读取的 SKILL.md", confidence: "inferred" },
     reportedCost: true,
   },
+  antigravity: {
+    tokens: { label: "会话记录 ~/.gemini/antigravity/brain（PLANNER_RESPONSE / CHECKPOINT）", confidence: "exact" },
+    skills: { label: "会话中读取的 SKILL.md", confidence: "inferred" },
+    reportedCost: false,
+  },
 };
 
 /** `days` query value: 1–3650, or null for all time ("all" or "0"); anything else is the fallback. */

@@ -266,6 +266,77 @@ function openClawLine(line, context) {
   }
 }
 
+const ANTIGRAVITY_READ_TOOLS = new Set(["read_file", "view_file"]);
+
+function antigravityLine(line, context) {
+  const isPlanner = line.includes('"PLANNER_RESPONSE"');
+  const isCheckpoint = line.includes('"CHECKPOINT"');
+  if (!isPlanner && !isCheckpoint && context.state.sessionCounted) return;
+  const entry = JSON.parse(line);
+  const day = dayKey(entry.created_at) || context.fileDay;
+  if (!day) return;
+  context.session(day, null);
+  if (entry.type !== "PLANNER_RESPONSE" && entry.type !== "CHECKPOINT") return;
+  const input = count(entry.input_tokens);
+  const output = count(entry.output_tokens);
+  const cacheRead = count(entry.cache_read_tokens);
+  const stepId =
+    typeof entry.created_at === "string" && entry.step_index !== undefined && entry.step_index !== null
+      ? `agy:${entry.type}:${entry.step_index}:${entry.created_at}:${input}:${output}`
+      : null;
+  if (stepId && context.seen(stepId)) return;
+  const total = input + output + cacheRead;
+  if (total > 0) {
+    context.tokens(day, { input, output, cacheRead, cacheWrite: 0, total });
+    recordModel(context, {
+      agentId: "antigravity",
+      day,
+      model: modelKey(entry.model),
+      promptTokens: input + cacheRead,
+      timestamp: entry.created_at,
+      row: [input, output, cacheRead, 0, 0, 1],
+    });
+  }
+  if (entry.type !== "PLANNER_RESPONSE" || !Array.isArray(entry.tool_calls)) return;
+  const names = new Set();
+  for (const call of entry.tool_calls) {
+    if (!call || typeof call !== "object" || !ANTIGRAVITY_READ_TOOLS.has(call.name)) continue;
+    const args = object(call.args || call.arguments);
+    const target = args.Path ?? args.AbsolutePath ?? args.path ?? args.file_path;
+    if (typeof target !== "string" || !target.includes("SKILL.md")) continue;
+    for (const match of target.slice(0, 4096).matchAll(SKILL_PATH)) {
+      const name = skillName(match[1]);
+      if (name) names.add(name);
+    }
+  }
+  for (const name of names) context.skill(name, day, "inferred");
+}
+
+async function antigravityTranscriptFiles(homeDirectory) {
+  const files = [];
+  for (const dirName of ["antigravity", "antigravity-cli"]) {
+    const brainRoot = path.join(homeDirectory, ".gemini", dirName, "brain");
+    let entries;
+    try {
+      entries = await readdir(brainRoot, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      if (files.length >= FILE_LIMIT) return files;
+      if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
+      const file = path.join(brainRoot, entry.name, ".system_generated", "logs", "transcript.jsonl");
+      files.push({
+        path: file,
+        agentId: "antigravity",
+        key: `antigravity|${hashKey(`${dirName}/${entry.name}`)}`,
+        sessionFile: true,
+      });
+    }
+  }
+  return files;
+}
+
 // ---------------------------------------------------------------------------
 // Source discovery
 
@@ -310,6 +381,7 @@ export async function discoverTranscripts(homeDirectory) {
       }
     }
   }
+  files.push(...(await antigravityTranscriptFiles(homeDirectory)));
   const unique = new Map(files.map((file) => [file.key, file]));
   return withStats([...unique.values()]);
 }
@@ -320,6 +392,7 @@ export const LINE_PROCESSORS = {
   workbuddy: workBuddyLine,
   openclaw: openClawLine,
   qclaw: openClawLine,
+  antigravity: antigravityLine,
 };
 
 // ---------------------------------------------------------------------------

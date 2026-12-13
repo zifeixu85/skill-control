@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -17,6 +17,8 @@ import { tierOf } from "../server/library-agents.mjs";
 import { scanAll } from "../server/local-server.mjs";
 import { scanMcpInventory } from "../server/mcp-inventory.mjs";
 import { buildSecretsInventory } from "../server/secrets-inventory.mjs";
+import { loadUsageIndex, runUsageIndex } from "../server/usage-index.mjs";
+import { usageForAgent, usageSummary } from "../server/usage-query.mjs";
 import { createAntigravityHome } from "./fixtures/antigravity.mjs";
 import { startTestServer } from "./fixtures/server.mjs";
 import { writeFixtureFile } from "./fixtures/smartorder.mjs";
@@ -215,4 +217,106 @@ test("no planted Antigravity secret or home path leaks across any HTTP endpoint"
     assert.doesNotMatch(response.body, /ZZ9/u, `leaked secret marker in ${response.label}`);
     assert.equal(response.body.includes(home), false, `leaked home path in ${response.label}`);
   }
+});
+
+test("indexes Antigravity tokens, cache reads, and read_file SKILL.md usage without storing text", LIMIT, async (context) => {
+  const home = await setup(context);
+  const now = Date.parse("2026-12-14T08:00:00Z");
+  const transcriptLines = [
+    JSON.stringify({
+      type: "USER_INPUT",
+      step_index: 0,
+      created_at: "2026-12-13T10:00:00Z",
+      content: "ZZ9userPromptSecret0123456789",
+    }),
+    JSON.stringify({
+      type: "PLANNER_RESPONSE",
+      step_index: 1,
+      created_at: "2026-12-13T10:00:05Z",
+      model: "gemini-4-hydrogen-tiered-xhigh",
+      input_tokens: 1000,
+      output_tokens: 200,
+      cache_read_tokens: 3000,
+      tool_calls: [
+        { name: "read_file", args: { Path: path.join(home, ".gemini", "config", "skills", "ag-local-skill", "SKILL.md") } },
+        { name: "view_file", args: { AbsolutePath: path.join(home, ".agents", "skills", "shared-skill", "SKILL.md") } },
+        // Writes and shell commands must not be counted as skill invocations
+        { name: "edit_file", args: { Path: path.join(home, ".agents", "skills", "edited-only", "SKILL.md") } },
+        { name: "run_command", args: { CommandLine: "cat ~/.agents/skills/cmd-only/SKILL.md" } },
+      ],
+    }),
+    JSON.stringify({
+      type: "CHECKPOINT",
+      step_index: 10,
+      created_at: "2026-12-13T10:05:00Z",
+      model: null,
+      input_tokens: 500,
+      output_tokens: 100,
+      cache_read_tokens: 4000,
+    }),
+  ].join("\n");
+
+  await writeFixtureFile(
+    home,
+    ".gemini/antigravity/brain/conv-1/.system_generated/logs/transcript.jsonl",
+    `${transcriptLines}\n`,
+  );
+  // Forked conversation repeating step 1 with identical timestamp/tokens must be deduplicated,
+  // while its own new step 2 is counted once.
+  await writeFixtureFile(
+    home,
+    ".gemini/antigravity-cli/brain/conv-2/.system_generated/logs/transcript.jsonl",
+    [
+      JSON.stringify({
+        type: "PLANNER_RESPONSE",
+        step_index: 1,
+        created_at: "2026-12-13T10:00:05Z",
+        model: "gemini-4-hydrogen-tiered-xhigh",
+        input_tokens: 1000,
+        output_tokens: 200,
+        cache_read_tokens: 3000,
+        tool_calls: [
+          { name: "read_file", args: { Path: path.join(home, ".gemini", "config", "skills", "ag-local-skill", "SKILL.md") } },
+          { name: "view_file", args: { AbsolutePath: path.join(home, ".agents", "skills", "shared-skill", "SKILL.md") } },
+        ],
+      }),
+      JSON.stringify({
+        type: "PLANNER_RESPONSE",
+        step_index: 2,
+        created_at: "2026-12-14T01:00:00Z",
+        model: "gemini-4-hydrogen-tiered-xhigh",
+        input_tokens: 400,
+        output_tokens: 50,
+        cache_read_tokens: 600,
+        tool_calls: [
+          { name: "read_file", args: { Path: path.join(home, ".gemini", "config", "skills", "ag-local-skill", "SKILL.md") } },
+        ],
+      }),
+    ].join("\n") + "\n",
+  );
+
+  const indexPath = path.join(home, "state", "usage-index.json");
+  await runUsageIndex({ homeDirectory: home, indexPath, budgetMs: 10_000 });
+  const index = await loadUsageIndex(indexPath);
+  const rawIndex = await readFile(indexPath, "utf8");
+  assert.doesNotMatch(rawIndex, /ZZ9/u);
+  assert.equal(rawIndex.includes(home), false);
+
+  const summary = usageSummary(index, { days: 30, now });
+  const agy = summary.agents.find((agent) => agent.agentId === "antigravity");
+  assert.ok(agy);
+  assert.equal(agy.sessions, 2);
+  assert.equal(agy.tokens.input, 1900);
+  assert.equal(agy.tokens.output, 350);
+  assert.equal(agy.tokens.cacheRead, 7600);
+  assert.equal(agy.tokens.total, 9850);
+  // 7600 / (1900 + 7600) = 0.8
+  assert.equal(agy.cacheHitRate, 0.8);
+
+  const agentView = usageForAgent(index, "antigravity", { days: 30, now });
+  const counts = Object.fromEntries(agentView.topSkills.map((item) => [item.name, item.count]));
+  assert.deepEqual(counts, {
+    "ag-local-skill": 2,
+    "shared-skill": 1,
+  });
 });

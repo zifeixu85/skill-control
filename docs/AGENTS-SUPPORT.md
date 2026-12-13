@@ -67,7 +67,7 @@ Skill Control only uses agents it detects on your computer. Whether an agent is 
 | Office Raccoon (办公小浣熊) | `settings.json` in its app data, or `~/.box-agent/config`; app | `~/.box-agent/skills` | A copy | Yes |
 | Cursor | `~/.cursor`; `cursor-agent` command; app | `~/.cursor/skills` | Natively | — |
 | Gemini CLI | `~/.gemini/settings.json`, `~/.gemini/GEMINI.md` or `~/.gemini/.env`; `gemini` command | `~/.gemini/skills` | Natively | — |
-| Antigravity | `~/.gemini/config/config.json`, `~/.gemini/config/mcp_config.json`, `~/.gemini/antigravity/installation_id`, `~/.gemini/antigravity-cli/installation_id` or `~/.gemini/config`; `agy` command; app | `~/.gemini/config/skills`, `~/.agents/skills`, plus enabled plugin and `skills.json` folders | Natively | — |
+| Antigravity | `~/.gemini/config/config.json`, `~/.gemini/config/mcp_config.json`, `~/.gemini/antigravity/installation_id`, `~/.gemini/antigravity-cli/installation_id` or `~/.gemini/config`; `agy` command; app | `~/.gemini/config/skills`, `~/.agents/skills`, plus enabled plugin and `skills.json` folders | Natively | Yes |
 | GitHub Copilot | `~/.copilot`; `copilot` command | `~/.copilot/skills`, `~/.github/copilot/skills` | Natively | — |
 | OpenCode | `~/.config/opencode` or `~/.local/share/opencode`; `opencode` command | `~/.config/opencode/skills`, `~/.opencode/skills` | Natively | — |
 | Windsurf | `~/.windsurf` or `~/.codeium/windsurf`; app | `~/.windsurf/skills` | Natively | — |
