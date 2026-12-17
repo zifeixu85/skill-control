@@ -7,12 +7,21 @@
 All notable changes to Skill Control are documented here. The format is based
 on Keep a Changelog and the project follows Semantic Versioning.
 
-## [Unreleased]
-
-Planned as 0.4.0.
+## [0.4.0] - 2026-12-17
 
 ### Added
 
+- Google Antigravity (the desktop app and its `agy` command line) is a supported agent. It is
+  detected by `Antigravity.app`, the `agy` command or its files under `~/.gemini/config`,
+  `~/.gemini/antigravity` and `~/.gemini/antigravity-cli`. Skills come from
+  `~/.gemini/config/skills` (where new skills go), the shared library (read natively), folders
+  named in `~/.gemini/config/skills.json` (inside the home folder, read-only) and enabled plugins
+  (read-only). Plugins, MCP servers, rules, hooks and configuration details (masked) are shown;
+  `config.json` is only read. Sessions, tokens and skill reads are counted from its transcripts
+  (`~/.gemini/antigravity/brain/*/.system_generated/logs/transcript.jsonl`, and the same under
+  `antigravity-cli`). Gemini CLI is now detected only by its own files (`~/.gemini/settings.json`,
+  `GEMINI.md`, `.env`) or the `gemini` command, so Antigravity's folders under `~/.gemini` no
+  longer count as Gemini CLI.
 - An MCP server (stdio, protocol 2025-06-18) so AI clients such as Claude Code and Codex can look
   at and organize skills, plugins and MCP servers, and check and update agent software and skills:
   `skill-control mcp`, or `server/mcp.mjs` run with the app's runtime (`ELECTRON_RUN_AS_NODE=1`)
