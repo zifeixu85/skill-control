@@ -69,6 +69,14 @@ on Keep a Changelog and the project follows Semantic Versioning.
   skill is named.
 - `workbench:ready` reports level 3.
 
+### Security
+
+- React, React DOM and `react-server-dom-webpack` 19.2.8 → 19.2.9, which fixes an unauthenticated
+  remote code execution in React Server Components (GHSA-xqc2-xf4c-x3h3). The app's interface
+  server is built with them and, since 0.3.5, listens on a fixed loopback port, so web pages open
+  in a browser on the same computer could reach it. Vite 8.3.5 → 8.3.7 (GHSA-p4f5-76q4-ffq7; it
+  affects only the development server, which the app does not ship).
+
 ## [0.3.5] - 2026-12-10
 
 ### Changed
